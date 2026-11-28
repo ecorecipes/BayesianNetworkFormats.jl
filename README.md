@@ -59,7 +59,7 @@ using Pkg
 Pkg.add(url="https://github.com/ecorecipes/BayesianNetworkFormats.jl")
 ```
 
-Requires Julia ≥ 1.12.
+Requires Julia ≥ 1.13.
 
 ## Quick Start
 
