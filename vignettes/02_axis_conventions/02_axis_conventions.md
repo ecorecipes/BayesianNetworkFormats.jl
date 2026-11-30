@@ -27,7 +27,7 @@ section 45 (`Climate → SoilMoisture ← Irrigation`,
 `Vegetation → HabitatQuality → Occupancy`) in every format and shows how
 each file’s numbers become the same Julia array.
 
-The IR convention (ADR 0002) is: for `P(Y | X1, ..., Xk)` the table has
+The IR convention is: for `P(Y | X1, ..., Xk)` the table has
 `size == (n(X1), ..., n(Xk), n(Y))`, parents in the order they are
 listed in the file, and it is normalised over the last axis.
 

@@ -85,7 +85,7 @@ Following the UAI model-format description [UAIFormat](@cite), the **last** vari
 function scope is the child and the table that follows is listed with that last scope
 variable varying fastest, so a scope is `(parents..., child)` in IR order.
 
-Malformed content raises [`ParseError`](@ref) (ADR 0015). A count is never an allocation
+Malformed content raises [`ParseError`](@ref). A count is never an allocation
 size: every list grows one item per word read, so a count larger than the file ends in
 "unexpected end of file", and table sizes are multiplied with an overflow check. A
 cardinality larger than `max_states`, or a table with more than `max_table_cells` cells,

@@ -247,7 +247,7 @@ end
 The number of cells of a table whose dimensions `dims` come from file content: their
 product, checked before anything is allocated. A product that does not fit an `Int` is a
 [`ParseError`](@ref) naming `what` (at `line` and `column` when the reader has a token), as
-is one larger than `max_table_cells` (ADR 0015). `prod` would wrap around, and a wrapped
+is one larger than `max_table_cells`. `prod` would wrap around, and a wrapped
 size can match a short list of values, or reach `reshape` or `fill` as an
 `ArgumentError`. A zero dimension makes the product zero whatever the others are, as it
 does for an `Array`. Pass `max_table_cells=typemax(Int)` for a count that is not a table.

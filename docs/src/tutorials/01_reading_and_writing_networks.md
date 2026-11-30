@@ -87,9 +87,8 @@ size(dysp.table)
 
     (2, 2, 2)
 
-This convention is fixed by ADR 0002 of the ecosystem; the vignette
-*Axis conventions* goes through how each file format lays its numbers
-out and how they are converted.
+The vignette *Axis conventions* goes through how each file format lays
+its numbers out and how they are converted.
 
 ## Comparing the four files
 

@@ -5,12 +5,12 @@ Readers and writers for Bayesian-network and influence-diagram interchange forma
 (Netica `.dne`, GeNIe `.xdsl`, HUGIN `.net`, BIF, DSC, UAI) via a common intermediate
 representation, [`NetworkIR`](@ref).
 
-The IR axis convention (ADR 0002, SPEC §8.2): a chance node's `table` has
+The IR axis convention: a chance node's `table` has
 `size == (n(p1), ..., n(pk), n(child))`, normalised over the last axis, where the parent
 order is the order of `parents` in the source file. Utility tables are `(n(p1), ..., n(pk))`.
 
-Part of the ecorecipes compositional Bayesian-network ecosystem; this package depends on
-nothing else in the ecosystem (ADR 0003).
+Part of the ecorecipes Bayesian-network ecosystem; this package has no dependencies on
+other ecosystem packages.
 """
 module BayesianNetworkFormats
 

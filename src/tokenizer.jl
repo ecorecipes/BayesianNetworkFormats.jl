@@ -315,8 +315,8 @@ const _MAX_NESTING = 512
     check_nesting(ts) -> ts
 
 Raise [`ParseError`](@ref) at the first `(` or `{` that opens a level deeper than
-`_MAX_NESTING`, before a recursive-descent parser reads the tokens (ADR 0015: check, do not
-catch the `StackOverflowError`). A stray closing bracket does not lower the depth below
+`_MAX_NESTING`, before a recursive-descent parser reads the tokens (checking upfront rather
+than catching `StackOverflowError`). A stray closing bracket does not lower the depth below
 zero.
 """
 function check_nesting(ts::TokenStream)

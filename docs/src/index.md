@@ -31,9 +31,9 @@ influence-diagram files.
 
 ## Design
 
-- `BayesianNetworkFormats.jl` is a leaf of the ecorecipes ecosystem: it depends only on
-  EzXML and JSON3, never on Catlab or the other ecosystem packages (ADR 0003). The bridges
-  to `BayesModel` and `InfluenceDiagramModel` live in `BayesianNetworks.jl` and
+- `BayesianNetworkFormats.jl` is a standalone package in the ecorecipes ecosystem: it
+  depends only on EzXML and JSON3, with no dependencies on other ecosystem packages. The
+  bridges to `BayesModel` and `InfluenceDiagramModel` live in `BayesianNetworks.jl` and
   `InfluenceDiagrams.jl`.
 - Every reader validates its result ([`validate`](@ref)): unique ids, known parents, table
   sizes, normalisation (with `renormalize=true` to rescale), acyclicity.
@@ -44,7 +44,7 @@ influence-diagram files.
   any error that a reader, a writer or [`validate`](@ref) raises for the content of a file
   or an IR. Invalid arguments raise Base's `ArgumentError` instead, a missing file
   `SystemError`, and looking up a variable id that the IR does not have (for example with
-  [`variable`](@ref)) `KeyError` (ADR 0013).
+  [`variable`](@ref)) `KeyError`.
 - The brute-force [`joint_distribution`](@ref) is the oracle that pins the axis convention
   in the test suite.
 - Fixtures under `test/fixtures/` (reachable through [`fixture_path`](@ref)) include the
