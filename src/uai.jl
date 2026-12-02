@@ -25,7 +25,7 @@ reader.
 function read_uai_names(path::AbstractString)
     name = ""
     ids = Symbol[]
-    states = Vector{Union{Nothing,Vector{String}}}()
+    states = Vector{Union{Nothing, Vector{String}}}()
     first = true
     for line in eachsplit(strip_bom(read(path, String)), '\n')
         s = strip(line)
@@ -92,19 +92,25 @@ cardinality larger than `max_states`, or a table with more than `max_table_cells
 raises `ParseError` before anything is allocated for it, so a variable whose states the
 names file does not list gets at most `max_states` generated names `s0`, `s1`, ....
 """
-function read_uai(io::IO; file::AbstractString="<string>", strict::Bool=true,
-                  atol::Real=1e-6,
-                  renormalize::Bool=false, names=nothing,
-                  max_states::Integer=DEFAULT_MAX_STATES,
-                  max_table_cells::Integer=DEFAULT_MAX_TABLE_CELLS)
+function read_uai(
+        io::IO; file::AbstractString = "<string>", strict::Bool = true,
+        atol::Real = 1.0e-6,
+        renormalize::Bool = false, names = nothing,
+        max_states::Integer = DEFAULT_MAX_STATES,
+        max_table_cells::Integer = DEFAULT_MAX_TABLE_CELLS
+    )
     _check_limits(max_states, max_table_cells)
     words = split(strip_bom(read(io, String)))
     isempty(words) && throw(ParseError("empty UAI file"; file))
     pos = Ref(1)
     kind = _uai_next!(words, pos, file, "network type")
     if kind != "BAYES"
-        kind == "MARKOV" && throw(UnsupportedNodeError("network", "MARKOV", :uai,
-                                                       "$(file) is a MARKOV network; only BAYES networks can be read into the IR"))
+        kind == "MARKOV" && throw(
+            UnsupportedNodeError(
+                "network", "MARKOV", :uai,
+                "$(file) is a MARKOV network; only BAYES networks can be read into the IR"
+            )
+        )
         throw(ParseError("expected BAYES or MARKOV, got $(repr(kind))"; file))
     end
     # Each list grows by one item per word read, never from the count that precedes it, so a
@@ -126,8 +132,12 @@ function read_uai(io::IO; file::AbstractString="<string>", strict::Bool=true,
         for _ in 1:k
             v = _uai_int!(words, pos, file, "scope $(f - 1)")
             0 <= v < nvar ||
-                throw(ParseError("scope $(f - 1) references variable $(v); only $(nvar) variables are declared";
-                                 file))
+                throw(
+                ParseError(
+                    "scope $(f - 1) references variable $(v); only $(nvar) variables are declared";
+                    file
+                )
+            )
             push!(scope, v)
         end
         push!(scopes, scope)
@@ -135,12 +145,18 @@ function read_uai(io::IO; file::AbstractString="<string>", strict::Bool=true,
     tables = Vector{Float64}[]
     for f in 1:nfun
         n = _uai_int!(words, pos, file, "size of table $(f - 1)")
-        expected = _table_length((cards[s + 1] for s in scopes[f]),
-                                 "table $(f - 1) (of variable $(scopes[f][end]))", file;
-                                 max_table_cells)
+        expected = _table_length(
+            (cards[s + 1] for s in scopes[f]),
+            "table $(f - 1) (of variable $(scopes[f][end]))", file;
+            max_table_cells
+        )
         n == expected ||
-            throw(ParseError("table $(f - 1) declares $(n) entries; scope $(scopes[f]) needs $(expected)";
-                             file))
+            throw(
+            ParseError(
+                "table $(f - 1) declares $(n) entries; scope $(scopes[f]) needs $(expected)";
+                file
+            )
+        )
         vals = Float64[]
         for _ in 1:n
             push!(vals, _uai_float!(words, pos, file, "table $(f - 1)"))
@@ -151,35 +167,52 @@ function read_uai(io::IO; file::AbstractString="<string>", strict::Bool=true,
         throw(ParseError("trailing data after the last table: $(repr(words[pos[]]))"; file))
     name = ""
     ids = [Symbol("X$(i - 1)") for i in 1:nvar]
-    listed = Vector{Union{Nothing,Vector{String}}}(nothing, nvar)
+    listed = Vector{Union{Nothing, Vector{String}}}(nothing, nvar)
     sidecar = names === nothing ? (file * ".names") : String(names)
     if isfile(sidecar)
         name, sid, sstates = read_uai_names(sidecar)
         length(sid) == nvar ||
-            throw(ParseError("names file $(sidecar) lists $(length(sid)) variables; the UAI file has $(nvar)";
-                             file=sidecar))
+            throw(
+            ParseError(
+                "names file $(sidecar) lists $(length(sid)) variables; the UAI file has $(nvar)";
+                file = sidecar
+            )
+        )
         for i in 1:nvar
             ids[i] = sid[i]
-            if sstates[i] !== nothing
-                length(sstates[i]) == cards[i] ||
-                    throw(ParseError("variable $(sid[i]) lists $(length(sstates[i])) states; the UAI file says $(cards[i])";
-                                     file=sidecar))
-                listed[i] = sstates[i]
+            st = sstates[i]
+            if st !== nothing
+                length(st) == cards[i] ||
+                    throw(
+                    ParseError(
+                        "variable $(sid[i]) lists $(length(st)) states; the UAI file says $(cards[i])";
+                        file = sidecar
+                    )
+                )
+                listed[i] = st
             end
         end
     end
     # A variable whose states are not listed gets generated names, at most `max_states`.
-    states = Vector{String}[listed[i] === nothing ?
-                            _unnamed_states(cards[i], "variable $(ids[i])", file,
-                                            max_states) :
-                            listed[i] for i in 1:nvar]
-    parents_of = Dict{Int,Vector{Int}}()
-    table_of = Dict{Int,Array{Float64}}()
+    states = Vector{String}[
+        listed[i] === nothing ?
+            _unnamed_states(
+                cards[i], "variable $(ids[i])", file,
+                max_states
+            ) :
+            listed[i] for i in 1:nvar
+    ]
+    parents_of = Dict{Int, Vector{Int}}()
+    table_of = Dict{Int, Array{Float64}}()
     for f in 1:nfun
         child = scopes[f][end]
         haskey(parents_of, child) &&
-            throw(ParseError("variable $(ids[child + 1]) is the child of two functions";
-                             file))
+            throw(
+            ParseError(
+                "variable $(ids[child + 1]) is the child of two functions";
+                file
+            )
+        )
         ps = scopes[f][1:(end - 1)]
         parents_of[child] = ps
         table_of[child] = from_rowmajor(tables[f], Tuple(cards[s + 1] for s in scopes[f]))
@@ -187,9 +220,13 @@ function read_uai(io::IO; file::AbstractString="<string>", strict::Bool=true,
     vars = IRVariable[]
     for i in 1:nvar
         ps = get(parents_of, i - 1, Int[])
-        push!(vars,
-              IRVariable(ids[i]; states=states[i], parents=[ids[p + 1] for p in ps],
-                         table=get(table_of, i - 1, nothing)))
+        push!(
+            vars,
+            IRVariable(
+                ids[i]; states = states[i], parents = [ids[p + 1] for p in ps],
+                table = get(table_of, i - 1, nothing)
+            )
+        )
     end
     return _finish_read(name, vars, UAI(), file; atol, renormalize)
 end
@@ -252,8 +289,10 @@ function write_uai_names(io::IO, ir::NetworkIR)
     netname = join(split(ir.name), " ")
     renamed = String[]
     netname == ir.name || push!(renamed, string(ir.name, " -> ", netname))
-    println(io,
-            "# variable and state names for the UAI file; written by BayesianNetworkFormats.jl")
+    println(
+        io,
+        "# variable and state names for the UAI file; written by BayesianNetworkFormats.jl"
+    )
     first_is_network = !isempty(ir.variables) && _uai_word(ir.variables[1].id) == "network"
     if !isempty(netname) || first_is_network
         println(io, isempty(netname) ? "network" : "network " * netname)
@@ -283,31 +322,43 @@ sample, `k var val var val ...` with 0-based variable indices and state indices.
 state indices; with `ir` they are variable ids and state names. Files that omit the sample
 count (older single-sample files) are accepted.
 """
-function read_uai_evidence(path::AbstractString; ir::Union{Nothing,NetworkIR}=nothing)
+function read_uai_evidence(path::AbstractString; ir::Union{Nothing, NetworkIR} = nothing)
     words = split(strip_bom(read(path, String)))
     ints = Int[]
     for w in words
         x = tryparse(Int, w)
         x === nothing &&
-            throw(ParseError("expected an integer in the evidence file, got $(repr(w))";
-                             file=path))
+            throw(
+            ParseError(
+                "expected an integer in the evidence file, got $(repr(w))";
+                file = path
+            )
+        )
         push!(ints, x)
     end
-    samples = Vector{Vector{Pair{Int,Int}}}()
+    samples = Vector{Vector{Pair{Int, Int}}}()
     pos = 1
     function read_sample!()
         pos > length(ints) &&
-            throw(ParseError("unexpected end of evidence file"; file=path))
+            throw(ParseError("unexpected end of evidence file"; file = path))
         k = ints[pos]
         pos += 1
         k >= 0 ||
-            throw(ParseError("evidence sample declares $(k) pairs; the count must be nonnegative";
-                             file=path))
+            throw(
+            ParseError(
+                "evidence sample declares $(k) pairs; the count must be nonnegative";
+                file = path
+            )
+        )
         # compare `k` with the pairs that remain: `pos + 2k` overflows for a count near
         # typemax(Int), and the wrapped value would pass the check (ADR 0015)
         k <= (length(ints) - pos + 1) ÷ 2 ||
-            throw(ParseError("evidence sample declares $(k) pairs but the file ends early";
-                             file=path))
+            throw(
+            ParseError(
+                "evidence sample declares $(k) pairs but the file ends early";
+                file = path
+            )
+        )
         s = [ints[pos + 2j] => ints[pos + 2j + 1] for j in 0:(k - 1)]
         pos += 2k
         return s
@@ -334,22 +385,38 @@ function read_uai_evidence(path::AbstractString; ir::Union{Nothing,NetworkIR}=no
         pos = 1
         push!(samples, read_sample!())
         pos == length(ints) + 1 ||
-            throw(ParseError("evidence file does not parse as either the multi- or the single-sample form";
-                             file=path))
+            throw(
+            ParseError(
+                "evidence file does not parse as either the multi- or the single-sample form";
+                file = path
+            )
+        )
     end
-    ir === nothing && return [Dict{Int,Int}(s) for s in samples]
+    ir === nothing && return [Dict{Int, Int}(s) for s in samples]
     for s in samples, (v, k) in s
         0 <= v < length(ir.variables) ||
-            throw(ParseError("evidence names variable index $(v); the network has $(length(ir.variables)) variables";
-                             file=path))
+            throw(
+            ParseError(
+                "evidence names variable index $(v); the network has $(length(ir.variables)) variables";
+                file = path
+            )
+        )
         n = length(ir.variables[v + 1].states)
         0 <= k < n ||
-            throw(ParseError("evidence names state index $(k) of $(ir.variables[v + 1].id), which has $(n) states";
-                             file=path))
+            throw(
+            ParseError(
+                "evidence names state index $(k) of $(ir.variables[v + 1].id), which has $(n) states";
+                file = path
+            )
+        )
     end
-    return [Dict{Symbol,String}(ir.variables[v + 1].id => ir.variables[v + 1].states[k + 1]
-                                for (v, k) in s)
-            for s in samples]
+    return [
+        Dict{Symbol, String}(
+            ir.variables[v + 1].id => ir.variables[v + 1].states[k + 1]
+                for (v, k) in s
+        )
+            for s in samples
+    ]
 end
 
 """
@@ -362,26 +429,36 @@ checked before the file is touched, and the file is then replaced in one step (a
 file in the same directory, renamed over `path`), so a failure leaves an existing file as it
 was.
 """
-function write_uai_evidence(path::AbstractString, samples;
-                            ir::Union{Nothing,NetworkIR}=nothing)
+function write_uai_evidence(
+        path::AbstractString, samples;
+        ir::Union{Nothing, NetworkIR} = nothing
+    )
     bytes = _serialise() do io
         println(io, length(samples))
         for s in samples
-            pairs = Pair{Int,Int}[]
+            pairs = Pair{Int, Int}[]
             for (k, v) in s
                 if ir === nothing
                     push!(pairs, Int(k) => Int(v))
                 else
                     i = findfirst(x -> x.id == Symbol(k), ir.variables)
-                    i === nothing && throw(ValidationError(Symbol(k),
-                                                           "$(repr(Symbol(k))) is not a variable of the network"))
+                    i === nothing && throw(
+                        ValidationError(
+                            Symbol(k),
+                            "$(repr(Symbol(k))) is not a variable of the network"
+                        )
+                    )
                     j = findfirst(==(string(v)), ir.variables[i].states)
-                    j === nothing && throw(ValidationError(Symbol(k),
-                                                           "$(repr(v)) is not a state of $(k)"))
+                    j === nothing && throw(
+                        ValidationError(
+                            Symbol(k),
+                            "$(repr(v)) is not a state of $(k)"
+                        )
+                    )
                     push!(pairs, (i - 1) => (j - 1))
                 end
             end
-            sort!(pairs; by=first)
+            sort!(pairs; by = first)
             println(io, length(pairs), " ", join(("$(a) $(b)" for (a, b) in pairs), " "))
         end
     end

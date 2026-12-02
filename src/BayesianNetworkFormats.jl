@@ -20,12 +20,12 @@ using JSON3
 export NodeKind, ChanceNode, DecisionNode, UtilityNode
 export IRVariable, MAUNode, NetworkIR, JointDistribution
 export from_rowmajor, to_rowmajor, validate, nstates, variable, chance_nodes, decisions,
-       utilities, has_decisions, topological_order, joint_distribution, marginal,
-       isequivalent, differences
+    utilities, has_decisions, topological_order, joint_distribution, marginal,
+    isequivalent, differences
 # Exceptions (ADR 0013): the root and the seven concrete types under it
 export BayesianNetworkFormatsError, ParseError, UnsupportedNodeError, NotNormalizedError,
-       ValidationError, FormatDetectionError, IdentifierCollisionError,
-       IdentifierLengthError
+    ValidationError, FormatDetectionError, IdentifierCollisionError,
+    IdentifierLengthError
 export NetworkFormat, NeticaDNE, GeNIeXDSL, HuginNET, BIF, DSC, UAI, IRJSON
 export read_network, write_network, detect_format, format_name, fixture_path
 export read_ir_json, write_ir_json, read_uai_evidence, write_uai_evidence

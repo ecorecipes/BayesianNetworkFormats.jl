@@ -11,12 +11,14 @@
         @test_throws FormatDetectionError detect_format("x.neta")
         @test_throws FormatDetectionError detect_format("does_not_exist.txt")
         mktempdir() do dir
-            for (src, fmt) in (("dne/habitat_reference.dne", NeticaDNE),
-                               ("xdsl/habitat_reference.xdsl", GeNIeXDSL),
-                               ("net/asia.net", HuginNET), ("bif/asia.bif", BIF), ("dsc/asia.dsc", DSC),
-                               ("uai/asia.uai", UAI), ("golden/bif_asia.bnir.json", IRJSON))
+            for (src, fmt) in (
+                    ("dne/habitat_reference.dne", NeticaDNE),
+                    ("xdsl/habitat_reference.xdsl", GeNIeXDSL),
+                    ("net/asia.net", HuginNET), ("bif/asia.bif", BIF), ("dsc/asia.dsc", DSC),
+                    ("uai/asia.uai", UAI), ("golden/bif_asia.bnir.json", IRJSON),
+                )
                 p = joinpath(dir, replace(basename(src), r"\..*$" => "") * ".txt")
-                cp(fix(src), p; force=true)
+                cp(fix(src), p; force = true)
                 @test detect_format(p) isa fmt
             end
             p = joinpath(dir, "junk.txt")
@@ -42,20 +44,22 @@
         @test isabspath(p) && isfile(p)
         @test_throws SystemError fixture_path("dne/nope.dne")
         @test_throws SystemError read_network("no_such_file.bif")
-        ir = read_network(p; format=NeticaDNE())
+        ir = read_network(p; format = NeticaDNE())
         @test ir.source == p
         mktempdir() do dir
             out = joinpath(dir, "h.xdsl")
             @test write_network(out, ir) == out
-            @test isequivalent(read_network(out), ir; extras=false)
+            @test isequivalent(read_network(out), ir; extras = false)
             u = joinpath(dir, "h.uai")
             write_network(u, ir)
             @test isfile(u * ".names")
-            @test isequivalent(read_network(u), ir; titles=false, positions=false,
-                               comments=false, extras=false)
+            @test isequivalent(
+                read_network(u), ir; titles = false, positions = false,
+                comments = false, extras = false
+            )
             # explicit format overrides the extension
-            write_network(joinpath(dir, "h.txt"), ir; format=BIF())
-            @test read_network(joinpath(dir, "h.txt"); format=BIF()).format == :bif
+            write_network(joinpath(dir, "h.txt"), ir; format = BIF())
+            @test read_network(joinpath(dir, "h.txt"); format = BIF()).format == :bif
         end
     end
 
@@ -66,16 +70,24 @@
             asia = read_network(fix("bif/asia.bif"))
             bif = joinpath(dir, "keep.bif")
             write(bif, "ORIGINAL")
-            decision = NetworkIR("d",
-                                 [IRVariable(:D; kind=DecisionNode, states=["a", "b"])])
+            decision = NetworkIR(
+                "d",
+                [IRVariable(:D; kind = DecisionNode, states = ["a", "b"])]
+            )
             @test_throws UnsupportedNodeError write_network(bif, decision)
             @test read(bif, String) == "ORIGINAL"
             # a failure part-way through serialising: extras that JSON cannot hold
             json = joinpath(dir, "keep.bnir.json")
             write(json, "ORIGINAL")
-            odd = NetworkIR("x",
-                            [IRVariable(:A; states=["a"], table=[1.0],
-                                        extras=Dict{Symbol,Any}(:f => sin))])
+            odd = NetworkIR(
+                "x",
+                [
+                    IRVariable(
+                        :A; states = ["a"], table = [1.0],
+                        extras = Dict{Symbol, Any}(:f => sin)
+                    ),
+                ]
+            )
             @test_throws ArgumentError write_network(json, odd)
             @test_throws ArgumentError write_ir_json(json, odd)
             @test read(json, String) == "ORIGINAL"
@@ -83,22 +95,30 @@
             uai = joinpath(dir, "keep.uai")
             write(uai, "ORIGINAL")
             write(uai * ".names", "ORIGINAL NAMES")
-            hash = NetworkIR("h",
-                             [IRVariable(Symbol("#x"); states=["a", "b"], table=[0.5, 0.5])])
+            hash = NetworkIR(
+                "h",
+                [IRVariable(Symbol("#x"); states = ["a", "b"], table = [0.5, 0.5])]
+            )
             @test_throws ValidationError write_network(uai, hash)
             @test read(uai, String) == "ORIGINAL"
             @test read(uai * ".names", String) == "ORIGINAL NAMES"
             # an evidence file is checked sample by sample before it is replaced
             evid = joinpath(dir, "keep.uai.evid")
             write(evid, "ORIGINAL")
-            @test_throws ValidationError write_uai_evidence(evid,
-                                                            [Dict(:asia => "yes"),
-                                                             Dict(:nope => "yes")]; ir=asia)
+            @test_throws ValidationError write_uai_evidence(
+                evid,
+                [
+                    Dict(:asia => "yes"),
+                    Dict(:nope => "yes"),
+                ]; ir = asia
+            )
             @test read(evid, String) == "ORIGINAL"
             # and no temporary file is left behind
             @test sort(readdir(dir)) ==
-                  ["keep.bif", "keep.bnir.json", "keep.uai", "keep.uai.evid",
-                   "keep.uai.names"]
+                [
+                "keep.bif", "keep.bnir.json", "keep.uai", "keep.uai.evid",
+                "keep.uai.names",
+            ]
             # a missing directory is still a `SystemError` that names the file asked for
             nowhere = joinpath(dir, "missing", "x.bif")
             e = try
@@ -109,7 +129,7 @@
             end
             @test e isa SystemError
             @test occursin("x.bif", sprint(showerror, e)) &&
-                  !occursin(".tmp", sprint(showerror, e))
+                !occursin(".tmp", sprint(showerror, e))
             # A write that succeeds replaces the file whole, keeps its permission bits and
             # writes through a symbolic link, as writing in place did.
             @test write_network(bif, asia) == bif
@@ -120,8 +140,10 @@
                 @test filemode(bif) & 0o777 == 0o640
                 link = joinpath(dir, "link.bif")
                 symlink(bif, link)
-                small = NetworkIR("s",
-                                  [IRVariable(:A; states=["a", "b"], table=[0.5, 0.5])])
+                small = NetworkIR(
+                    "s",
+                    [IRVariable(:A; states = ["a", "b"], table = [0.5, 0.5])]
+                )
                 write_network(link, small)
                 @test islink(link)
                 @test [v.id for v in read_network(bif).variables] == [:A]
@@ -139,15 +161,15 @@
             plain = read_network(model)
             @test [v.id for v in plain.variables] == [Symbol("X$(i)") for i in 0:7]
             # `names` is forwarded to read_uai from both read_network methods
-            named = read_network(model; names=side)
+            named = read_network(model; names = side)
             @test [v.id for v in named.variables] ==
-                  [v.id for v in read_network(fix("uai/asia.uai")).variables]
+                [v.id for v in read_network(fix("uai/asia.uai")).variables]
             @test variable(named, :dysp).parents == [:bronc, :either]
-            io_named = open(io -> read_network(io, UAI(); names=side), model)
-            @test isequivalent(io_named, named; source=false)
-            @test_throws ArgumentError read_network(fix("bif/asia.bif"); names=side)
+            io_named = open(io -> read_network(io, UAI(); names = side), model)
+            @test isequivalent(io_named, named; source = false)
+            @test_throws ArgumentError read_network(fix("bif/asia.bif"); names = side)
             e = try
-                read_network(fix("bif/asia.bif"); names=side)
+                read_network(fix("bif/asia.bif"); names = side)
                 nothing
             catch err
                 err

@@ -38,7 +38,7 @@ end
 
 function _net_block(ts::TokenStream, what::AbstractString)
     open = expect!(ts, :punct, "{")
-    attrs = Pair{String,Any}[]
+    attrs = Pair{String, Any}[]
     while true
         t = peek(ts)
         if _is(t, :punct, "}")
@@ -57,9 +57,10 @@ function _net_block(ts::TokenStream, what::AbstractString)
             parse_error(ts, t, "unexpected $(_describe(t)) in $(what)")
         end
     end
+    return
 end
 
-function _net_attr(attrs, key, default=nothing)
+function _net_attr(attrs, key, default = nothing)
     for (k, v) in attrs
         k == key && return v
     end
@@ -71,7 +72,7 @@ _net_state(x) = x isa AbstractString ? String(x) : x isa Number ? _fmt_coord(x) 
 struct _NetPotential
     child::Symbol
     parents::Vector{Symbol}
-    attrs::Vector{Pair{String,Any}}
+    attrs::Vector{Pair{String, Any}}
     token::Token
 end
 
@@ -89,15 +90,17 @@ A node with more than `max_states` states, or a potential with more than
 `max_table_cells` cells, raises [`ParseError`](@ref) before its table is allocated, as do
 brackets nested more than 512 levels deep, before they are parsed.
 """
-function read_net(io::IO; file::AbstractString="<string>", strict::Bool=true,
-                  atol::Real=1e-6,
-                  renormalize::Bool=false, max_states::Integer=DEFAULT_MAX_STATES,
-                  max_table_cells::Integer=DEFAULT_MAX_TABLE_CELLS)
+function read_net(
+        io::IO; file::AbstractString = "<string>", strict::Bool = true,
+        atol::Real = 1.0e-6,
+        renormalize::Bool = false, max_states::Integer = DEFAULT_MAX_STATES,
+        max_table_cells::Integer = DEFAULT_MAX_TABLE_CELLS
+    )
     _check_limits(max_states, max_table_cells)
     ts = check_nesting(TokenStream(read(io, String), NET_TOKENS; file))
     name = ""
-    skipped = Dict{String,Any}[]
-    nodeinfo = Pair{Symbol,Tuple{NodeKind,Vector{Pair{String,Any}}}}[]
+    skipped = Dict{String, Any}[]
+    nodeinfo = Pair{Symbol, Tuple{NodeKind, Vector{Pair{String, Any}}}}[]
     potentials = _NetPotential[]
     while peek(ts).kind != :eof
         t = expect!(ts, :ident)
@@ -109,7 +112,7 @@ function read_net(io::IO; file::AbstractString="<string>", strict::Bool=true,
             id = expect!(ts, :ident).text
             attrs = _net_block(ts, "$(t.text) $(id)")
             kind = t.text == "node" ? ChanceNode :
-                   t.text == "decision" ? DecisionNode : UtilityNode
+                t.text == "decision" ? DecisionNode : UtilityNode
             push!(nodeinfo, Symbol(id) => (kind, attrs))
         elseif t.text in ("continuous", "discrete", "function", "class", "instance")
             words = [t.text]
@@ -141,24 +144,30 @@ function read_net(io::IO; file::AbstractString="<string>", strict::Bool=true,
             expect!(ts, :punct, ")")
             attrs = _net_block(ts, "potential $(targets)")
             length(targets) == 1 ||
-                parse_error(ts, t,
-                            "potential over several nodes $(targets) is not supported")
+                parse_error(
+                ts, t,
+                "potential over several nodes $(targets) is not supported"
+            )
             push!(potentials, _NetPotential(targets[1], parents, attrs, t))
         else
             parse_error(ts, t, "unexpected $(_describe(t)) at top level")
         end
     end
-    states_of = Dict{Symbol,Vector{String}}()
+    states_of = Dict{Symbol, Vector{String}}()
     for (id, (kind, attrs)) in nodeinfo
         states = _net_attr(attrs, "states", Any[])
         kind == UtilityNode || states isa AbstractVector ||
-            throw(ParseError("states of node $(id) must be a parenthesised list, got $(repr(states))";
-                             file=ts.file))
+            throw(
+            ParseError(
+                "states of node $(id) must be a parenthesised list, got $(repr(states))";
+                file = ts.file
+            )
+        )
         states_of[id] = kind == UtilityNode ? String[] :
-                        String[_net_state(s) for s in states]
+            String[_net_state(s) for s in states]
         _check_states(length(states_of[id]), "node $(id)", ts.file, max_states)
     end
-    pots = Dict{Symbol,_NetPotential}()
+    pots = Dict{Symbol, _NetPotential}()
     for p in potentials
         haskey(pots, p.child) &&
             parse_error(ts, p.token, "node $(p.child) has two potentials")
@@ -171,8 +180,12 @@ function read_net(io::IO; file::AbstractString="<string>", strict::Bool=true,
         pos = _net_attr(attrs, "position")
         position = if pos isa AbstractVector && length(pos) == 2
             all(x -> x isa Real && !(x isa Bool), pos) ||
-                throw(ParseError("position of node $(id) is not a pair of numbers: $(repr(pos))";
-                                 file=ts.file))
+                throw(
+                ParseError(
+                    "position of node $(id) is not a pair of numbers: $(repr(pos))";
+                    file = ts.file
+                )
+            )
             (Float64(pos[1]), Float64(pos[2]))
         else
             nothing
@@ -183,8 +196,10 @@ function read_net(io::IO; file::AbstractString="<string>", strict::Bool=true,
         ok = true
         for p in parents
             haskey(states_of, p) && continue
-            strict && parse_error(ts, pot.token,
-                                  "parent $(p) of node $(id) is not a node of the network")
+            strict && parse_error(
+                ts, pot.token,
+                "parent $(p) of node $(id) is not a node of the network"
+            )
             _skip!(skipped, id, _KIND_NAMES[kind], "parent $(p) was skipped")
             ok = false
             break
@@ -199,8 +214,12 @@ function read_net(io::IO; file::AbstractString="<string>", strict::Bool=true,
                 dims = kind == ChanceNode ? (pdims..., length(states)) : pdims
                 n = _table_length(dims, "the potential of $(id)", file; max_table_cells)
                 length(vals) == n ||
-                    throw(ParseError("data of potential ($(id) | $(join(parents, ' '))) has $(length(vals)) entries; expected $(n)";
-                                     file))
+                    throw(
+                    ParseError(
+                        "data of potential ($(id) | $(join(parents, ' '))) has $(length(vals)) entries; expected $(n)";
+                        file
+                    )
+                )
                 table = from_rowmajor(vals, dims)
             end
         end
@@ -233,15 +252,17 @@ function write_net(io::IO, ir::NetworkIR)
     println(io, "}")
     for v in ir.variables
         head = v.kind == ChanceNode ? "node" :
-               v.kind == DecisionNode ? "decision" : "utility"
+            v.kind == DecisionNode ? "decision" : "utility"
         println(io)
         println(io, head, " ", _identifier(v.id))
         println(io, "{")
         v.title == _identifier(v.id) || println(io, "  label = ", _net_string(v.title), ";")
         isempty(v.comment) || println(io, "  HR_Desc = ", _net_string(v.comment), ";")
         v.position === nothing ||
-            println(io, "  position = (", _fmt_coord(v.position[1]), " ",
-                    _fmt_coord(v.position[2]), ");")
+            println(
+            io, "  position = (", _fmt_coord(v.position[1]), " ",
+            _fmt_coord(v.position[2]), ");"
+        )
         v.kind == UtilityNode ||
             println(io, "  states = (", join(_net_string.(v.states), " "), ");")
         println(io, "}")
@@ -261,8 +282,10 @@ function write_net(io::IO, ir::NetworkIR)
 end
 
 function _write_net_data(io::IO, v::IRVariable, index)
+    table = v.table
+    table === nothing && return nothing
     pdims = _parent_dims(index, v)
-    vals = _fmt.(to_rowmajor(v.table))
+    vals = _fmt.(to_rowmajor(table))
     if v.kind == UtilityNode
         if isempty(pdims)
             println(io, "  data = (", vals[1], ");")
@@ -290,8 +313,12 @@ function _write_net_data(io::IO, v::IRVariable, index)
         r == nrows && (line *= ";")
         if !isempty(rowdims)
             line = rpad(line, 40) * "% " *
-                   join(("$(_identifier(rowparents[j]))=$(index[rowparents[j]].states[cfg[j]])"
-                         for j in eachindex(rowdims)), " ")
+                join(
+                (
+                    "$(_identifier(rowparents[j]))=$(index[rowparents[j]].states[cfg[j]])"
+                        for j in eachindex(rowdims)
+                ), " "
+            )
         end
         println(io, rstrip(line))
     end

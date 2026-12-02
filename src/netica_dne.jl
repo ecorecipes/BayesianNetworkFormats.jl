@@ -54,11 +54,11 @@ _dne_isempty(x) = x isa DneEmpty
 struct DneBlock
     kind::String
     name::String
-    attrs::Vector{Pair{String,Any}}
+    attrs::Vector{Pair{String, Any}}
     children::Vector{DneBlock}
 end
 
-function _dne_attr(b::DneBlock, key::AbstractString, default=nothing)
+function _dne_attr(b::DneBlock, key::AbstractString, default = nothing)
     for (k, v) in b.attrs
         k == key && return v
     end
@@ -111,7 +111,7 @@ end
 
 function _dne_block(ts::TokenStream, kind::AbstractString, name::AbstractString)
     open = expect!(ts, :punct, "{")
-    attrs = Pair{String,Any}[]
+    attrs = Pair{String, Any}[]
     children = DneBlock[]
     while true
         t = peek(ts)
@@ -135,8 +135,10 @@ function _dne_block(ts::TokenStream, kind::AbstractString, name::AbstractString)
                 next!(ts)
                 push!(children, _dne_block(ts, t.text, nt.text))
             else
-                parse_error(ts, nt,
-                            "expected '=' or '{' after $(repr(t.text)), got $(_describe(nt))")
+                parse_error(
+                    ts, nt,
+                    "expected '=' or '{' after $(repr(t.text)), got $(_describe(nt))"
+                )
             end
         else
             parse_error(ts, t, "unexpected $(_describe(t)) in block $(kind) $(name)")
@@ -145,9 +147,11 @@ function _dne_block(ts::TokenStream, kind::AbstractString, name::AbstractString)
     return DneBlock(String(kind), String(name), attrs, children)
 end
 
-const _DNE_SYMBOLS = Dict{Symbol,Float64}(Symbol("@imposs") => 0.0, :INFINITY => Inf,
-                                          Symbol("-INFINITY") => -Inf, :TRUE => 1.0,
-                                          :FALSE => 0.0)
+const _DNE_SYMBOLS = Dict{Symbol, Float64}(
+    Symbol("@imposs") => 0.0, :INFINITY => Inf,
+    Symbol("-INFINITY") => -Inf, :TRUE => 1.0,
+    :FALSE => 0.0
+)
 
 """
     read_dne(io::IO; file="<string>", strict=true, atol=1e-6, renormalize=false,
@@ -165,10 +169,12 @@ A node with more than `max_states` states, named or counted by `numstates`, or a
 more than `max_table_cells` cells, raises [`ParseError`](@ref) before anything is
 allocated for it, as do brackets nested more than 512 levels deep, before they are parsed.
 """
-function read_dne(io::IO; file::AbstractString="<string>", strict::Bool=true,
-                  atol::Real=1e-6,
-                  renormalize::Bool=false, max_states::Integer=DEFAULT_MAX_STATES,
-                  max_table_cells::Integer=DEFAULT_MAX_TABLE_CELLS)
+function read_dne(
+        io::IO; file::AbstractString = "<string>", strict::Bool = true,
+        atol::Real = 1.0e-6,
+        renormalize::Bool = false, max_states::Integer = DEFAULT_MAX_STATES,
+        max_table_cells::Integer = DEFAULT_MAX_TABLE_CELLS
+    )
     _check_limits(max_states, max_table_cells)
     ts = check_nesting(TokenStream(read(io, String), DNE_TOKENS; file))
     while !(_is(peek(ts), :ident, "bnet") || peek(ts).kind == :eof)
@@ -184,19 +190,23 @@ end
 _dne_sym(x) = x isa Symbol ? x : Symbol(string(x))
 _dne_list(x) = x isa AbstractVector ? x : Any[x]
 
-function _dne_network(bnet::DneBlock, file, strict, atol, renormalize,
-                      max_states::Integer, max_table_cells::Integer)
-    skipped = Dict{String,Any}[]
-    states_of = Dict{Symbol,Vector{String}}()
-    dropped = Dict{Symbol,String}()          # node id => node type, for accurate messages
+function _dne_network(
+        bnet::DneBlock, file, strict, atol, renormalize,
+        max_states::Integer, max_table_cells::Integer
+    )
+    skipped = Dict{String, Any}[]
+    states_of = Dict{Symbol, Vector{String}}()
+    dropped = Dict{Symbol, String}()          # node id => node type, for accurate messages
     keep = DneBlock[]
     for nb in bnet.children
         nb.kind == "node" || continue
         id = nb.name
         kind = _dne_sym(_dne_attr(nb, "kind", :NATURE))
         if kind == :CONSTANT
-            _skip!(skipped, id, "CONSTANT",
-                   "constant / title nodes are not part of the model")
+            _skip!(
+                skipped, id, "CONSTANT",
+                "constant / title nodes are not part of the model"
+            )
             dropped[Symbol(id)] = "CONSTANT"
             continue
         elseif !(kind in (:NATURE, :DECISION, :UTILITY))
@@ -208,8 +218,12 @@ function _dne_network(bnet::DneBlock, file, strict, atol, renormalize,
         names = _dne_attr(nb, "states")
         if names !== nothing && any(_dne_isempty, _dne_list(names))
             # a state with no name has no identity in the IR, so it cannot be represented
-            strict && throw(UnsupportedNodeError(id, "state with no name", :dne,
-                                                 "node $(id) has an empty entry in its states list; a state with no name cannot be represented in the IR"))
+            strict && throw(
+                UnsupportedNodeError(
+                    id, "state with no name", :dne,
+                    "node $(id) has an empty entry in its states list; a state with no name cannot be represented in the IR"
+                )
+            )
             _skip!(skipped, id, String(kind), "empty entry in states")
             dropped[Symbol(id)] = "state with no name"
             continue
@@ -231,13 +245,15 @@ function _dne_network(bnet::DneBlock, file, strict, atol, renormalize,
         v === nothing || push!(vars, v)
     end
     _drop_orphans!(vars, skipped)
-    extras = Dict{Symbol,Any}()
+    extras = Dict{Symbol, Any}()
     title = _dne_attr(bnet, "title")
     title === nothing || (extras[:title] = string(title))
     comment = _dne_attr(bnet, "comment")
     comment === nothing || (extras[:comment] = string(comment))
-    return _finish_read(bnet.name, vars, NeticaDNE(), file; extras, skipped, atol,
-                        renormalize)
+    return _finish_read(
+        bnet.name, vars, NeticaDNE(), file; extras, skipped, atol,
+        renormalize
+    )
 end
 
 _dne_discrete(nb::DneBlock) = _dne_sym(_dne_attr(nb, "discrete", :TRUE)) != :FALSE
@@ -268,10 +284,16 @@ function _dne_states(nb::DneBlock, kind::Symbol, file, max_states::Integer)
     end
     numstates = _dne_attr(nb, "numstates")
     numstates === nothing && return nothing
-    (numstates isa Real && !(numstates isa Bool) && isinteger(numstates) &&
-     0 <= numstates < 2.0^63) ||
-        throw(ParseError("numstates of node $(nb.name) must be a nonnegative integer, got $(repr(numstates))";
-                         file))
+    (
+        numstates isa Real && !(numstates isa Bool) && isinteger(numstates) &&
+            0 <= numstates < 2.0^63
+    ) ||
+        throw(
+        ParseError(
+            "numstates of node $(nb.name) must be a nonnegative integer, got $(repr(numstates))";
+            file
+        )
+    )
     return _unnamed_states(Int(numstates), "node $(nb.name)", file, max_states)
 end
 
@@ -283,12 +305,14 @@ function _dne_named_states(nb::DneBlock, file)
     titles = _dne_attr(nb, "statetitles")
     if titles !== nothing
         entries = _dne_list(titles)
-        titles = _dne_state_titles(entries,
-                                   String["s$(i - 1)" for i in eachindex(entries)])
+        titles = _dne_state_titles(
+            entries,
+            String["s$(i - 1)" for i in eachindex(entries)]
+        )
     end
     levels = _dne_attr(nb, "levels")
     if levels !== nothing
-        lv = _flatten_numbers(levels, nb.name, file; symbols=_DNE_SYMBOLS)
+        lv = _flatten_numbers(levels, nb.name, file; symbols = _DNE_SYMBOLS)
         _dne_discrete(nb) || return _level_labels(lv)
         titles !== nothing && length(titles) == length(lv) && return titles
         return String[_fmt_coord(x) for x in lv]
@@ -296,8 +320,10 @@ function _dne_named_states(nb::DneBlock, file)
     return titles
 end
 
-function _dne_variable(nb::DneBlock, states_of, file, strict, skipped,
-                       dropped=Dict{Symbol,String}(); max_table_cells::Integer)
+function _dne_variable(
+        nb::DneBlock, states_of, file, strict, skipped,
+        dropped = Dict{Symbol, String}(); max_table_cells::Integer
+    )
     id = Symbol(nb.name)
     kind = _dne_sym(_dne_attr(nb, "kind", :NATURE))
     plist = _dne_list(_dne_attr(nb, "parents", Any[]))
@@ -306,8 +332,12 @@ function _dne_variable(nb::DneBlock, states_of, file, strict, skipped,
         # an unconnected parent slot: there is no node to put in `parents`, and dropping the
         # slot would renumber every later parent against the columns of the table
         strict &&
-            throw(UnsupportedNodeError(String(id), "parent slot with no node", :dne,
-                                       "entry $(slot) of the parents list of node $(id) is empty; an unconnected parent slot cannot be represented in the IR"))
+            throw(
+            UnsupportedNodeError(
+                String(id), "parent slot with no node", :dne,
+                "entry $(slot) of the parents list of node $(id) is empty; an unconnected parent slot cannot be represented in the IR"
+            )
+        )
         _skip!(skipped, id, String(kind), "empty entry $(slot) in parents")
         return nothing
     end
@@ -317,18 +347,28 @@ function _dne_variable(nb::DneBlock, states_of, file, strict, skipped,
         why = get(dropped, p, nothing)
         if why === nothing
             strict &&
-                throw(ParseError("parent $(p) of node $(id) is not a node of the network";
-                                 file))
+                throw(
+                ParseError(
+                    "parent $(p) of node $(id) is not a node of the network";
+                    file
+                )
+            )
             _skip!(skipped, id, String(kind), "parent $(p) is not a node of the network")
         else
             # `p` is a node of the network, but one the IR cannot hold (a CONSTANT, most
             # often used as a named constant in an equation node).
             strict &&
-                throw(UnsupportedNodeError(String(p), why, :dne,
-                                           "node $(p) of type $(why) is a parent of $(id); the $(why) node cannot be represented in the IR"))
-            _skip!(skipped, id, String(kind),
-                   why == "CONSTANT" ? "parent $(p) is a CONSTANT node" :
-                   "parent $(p) was skipped")
+                throw(
+                UnsupportedNodeError(
+                    String(p), why, :dne,
+                    "node $(p) of type $(why) is a parent of $(id); the $(why) node cannot be represented in the IR"
+                )
+            )
+            _skip!(
+                skipped, id, String(kind),
+                why == "CONSTANT" ? "parent $(p) is a CONSTANT node" :
+                    "parent $(p) was skipped"
+            )
         end
         return nothing
     end
@@ -342,20 +382,28 @@ function _dne_variable(nb::DneBlock, states_of, file, strict, skipped,
         center = _dne_attr(vis, "center")
         if center isa AbstractVector && length(center) == 2
             all(x -> x isa Real && !(x isa Bool), center) ||
-                throw(ParseError("visual center of node $(id) is not a pair of numbers: $(repr(center))";
-                                 file))
+                throw(
+                ParseError(
+                    "visual center of node $(id) is not a pair of numbers: $(repr(center))";
+                    file
+                )
+            )
             position = (Float64(center[1]), Float64(center[2]))
         end
     end
-    extras = Dict{Symbol,Any}()
+    extras = Dict{Symbol, Any}()
     levels = _dne_attr(nb, "levels")
     if levels !== nothing
-        lv = _flatten_numbers(levels, id, file; symbols=_DNE_SYMBOLS)
+        lv = _flatten_numbers(levels, id, file; symbols = _DNE_SYMBOLS)
         if _dne_discrete(nb) && kind != :UTILITY
             # a discrete node's levels are the numeric values of its states
             length(lv) == length(states) ||
-                throw(ParseError("levels of discrete node $(id) has $(length(lv)) entries; expected one per state ($(length(states)))";
-                                 file))
+                throw(
+                ParseError(
+                    "levels of discrete node $(id) has $(length(lv)) entries; expected one per state ($(length(states)))";
+                    file
+                )
+            )
             extras[:state_values] = lv
         else
             extras[:levels] = lv
@@ -368,8 +416,12 @@ function _dne_variable(nb::DneBlock, states_of, file, strict, skipped,
         # that the names stay aligned with `parents`.
         names = _dne_list(inputs)
         length(names) == length(parents) ||
-            throw(ParseError("inputs of node $(id) has $(length(names)) entries; expected one per parent ($(length(parents)))";
-                             file))
+            throw(
+            ParseError(
+                "inputs of node $(id) has $(length(names)) entries; expected one per parent ($(length(parents)))";
+                file
+            )
+        )
         extras[:inputs] = String[_dne_isempty(x) ? "" : string(x) for x in names]
     end
     if kind != :UTILITY
@@ -383,8 +435,10 @@ function _dne_variable(nb::DneBlock, states_of, file, strict, skipped,
         functable = _dne_attr(nb, "functable")
         probs = _dne_attr(nb, "probs")
         if chance == :DETERMIN && functable !== nothing
-            table = _dne_onehot(functable, states, pdims, id, extras, file;
-                                max_table_cells)
+            table = _dne_onehot(
+                functable, states, pdims, id, extras, file;
+                max_table_cells
+            )
             deterministic = true
         elseif probs !== nothing
             dims = (pdims..., length(states))
@@ -393,31 +447,47 @@ function _dne_variable(nb::DneBlock, states_of, file, strict, skipped,
             # are built: a long list of `#k` would otherwise allocate rows without bound.
             nvals = _dne_value_count(probs, length(states))
             nvals == n ||
-                throw(ParseError("probs of $(id) has $(nvals) entries; expected $(n) for parents $(parents) and $(length(states)) states";
-                                 file))
+                throw(
+                ParseError(
+                    "probs of $(id) has $(nvals) entries; expected $(n) for parents $(parents) and $(length(states)) states";
+                    file
+                )
+            )
             probs = _dne_expand_state_indices(probs, states, id, file)
-            vals = _flatten_numbers(probs, id, file; symbols=_DNE_SYMBOLS)
+            vals = _flatten_numbers(probs, id, file; symbols = _DNE_SYMBOLS)
             table = from_rowmajor(vals, dims)
             deterministic = chance == :DETERMIN
         end
-        return IRVariable(id; title, kind=ChanceNode, states, parents, table, deterministic,
-                          position, comment, extras)
+        return IRVariable(
+            id; title, kind = ChanceNode, states, parents, table, deterministic,
+            position, comment, extras
+        )
     elseif kind == :UTILITY
         src = something(_dne_attr(nb, "functable"), _dne_attr(nb, "probs"), Some(nothing))
         if src !== nothing
-            vals = _flatten_numbers(src, id, file; symbols=_DNE_SYMBOLS)
-            n = _table_length(pdims, "the functable of utility $(id)", file;
-                              max_table_cells)
+            vals = _flatten_numbers(src, id, file; symbols = _DNE_SYMBOLS)
+            n = _table_length(
+                pdims, "the functable of utility $(id)", file;
+                max_table_cells
+            )
             length(vals) == n ||
-                throw(ParseError("functable of utility $(id) has $(length(vals)) entries; expected $(n) for parents $(parents)";
-                                 file))
+                throw(
+                ParseError(
+                    "functable of utility $(id) has $(length(vals)) entries; expected $(n) for parents $(parents)";
+                    file
+                )
+            )
             table = from_rowmajor(vals, pdims)
         end
-        return IRVariable(id; title, kind=UtilityNode, parents, table, position, comment,
-                          extras)
+        return IRVariable(
+            id; title, kind = UtilityNode, parents, table, position, comment,
+            extras
+        )
     else
-        return IRVariable(id; title, kind=DecisionNode, states, parents, position, comment,
-                          extras)
+        return IRVariable(
+            id; title, kind = DecisionNode, states, parents, position, comment,
+            extras
+        )
     end
 end
 
@@ -438,17 +508,29 @@ function _dne_onehot(functable, states, pdims, id, extras, file; max_table_cells
         elseif e isa Number && values !== nothing
             k = findfirst(==(e), values)
             k === nothing &&
-                throw(ParseError("functable value $(e) of $(id) is not one of its state values";
-                                 file))
+                throw(
+                ParseError(
+                    "functable value $(e) of $(id) is not one of its state values";
+                    file
+                )
+            )
             push!(names, states[k])
         elseif e isa Number && levels !== nothing
             k = _level_bin(levels, e)
             k == 0 &&
-                throw(ParseError("functable value $(e) of $(id) is outside its levels";
-                                 file))
+                throw(
+                ParseError(
+                    "functable value $(e) of $(id) is outside its levels";
+                    file
+                )
+            )
             k <= length(states) ||
-                throw(ParseError("functable value $(e) of $(id) falls in level interval $(k), but the node has only $(length(states)) states";
-                                 file))
+                throw(
+                ParseError(
+                    "functable value $(e) of $(id) falls in level interval $(k), but the node has only $(length(states)) states";
+                    file
+                )
+            )
             push!(names, states[k])
         else
             throw(ParseError("unexpected entry $(repr(e)) in the functable of $(id)"; file))
@@ -469,8 +551,12 @@ end
 # 1-based position of the state named by a `#k` literal, checked against the node's states.
 function _dne_state_number(si::DneStateIndex, states, id, file)
     0 <= si.index < length(states) ||
-        throw(ParseError("state index $(si) of node $(id) is out of range; the node has $(length(states)) states";
-                         file))
+        throw(
+        ParseError(
+            "state index $(si) of node $(id) is out of range; the node has $(length(states)) states";
+            file
+        )
+    )
     return si.index + 1
 end
 
@@ -482,8 +568,10 @@ function _dne_value_count(x, nstates::Int)
     x isa AbstractVector || return 1
     total = 0
     for y in x
-        total, overflow = Base.Checked.add_with_overflow(total,
-                                                         _dne_value_count(y, nstates))
+        total, overflow = Base.Checked.add_with_overflow(
+            total,
+            _dne_value_count(y, nstates)
+        )
         overflow && return typemax(Int)
     end
     return total
@@ -527,14 +615,14 @@ old Netica versions. Both forms are row-major over `(parents..., child)` with th
 fastest; continuous nodes are written with `levels`, and their `states` as well when the IR
 has both.
 """
-function write_dne(io::IO, ir::NetworkIR; nested::Bool=true)
+function write_dne(io::IO, ir::NetworkIR; nested::Bool = true)
     _check_writable(ir, NeticaDNE())
     index = _index(ir)
     println(io, "// ~->[DNET-1]->~")
     println(io)
     println(io, "// File created by BayesianNetworkFormats.jl")
     println(io)
-    println(io, "bnet ", _identifier(ir.name; default="network"), " {")
+    println(io, "bnet ", _identifier(ir.name; default = "network"), " {")
     println(io, "autoupdate = TRUE;")
     haskey(ir.extras, :title) &&
         println(io, "title = ", _dne_string(string(ir.extras[:title])), ";")
@@ -595,14 +683,18 @@ function _write_dne_node(io::IO, v::IRVariable, index, nested::Bool)
         if v.deterministic && _is_onehot(v.table)
             # interval states have no identifier; name them by index (#k)
             names = levels === nothing ? _identifier.(v.states) :
-                    ["#$(k - 1)" for k in eachindex(v.states)]
+                ["#$(k - 1)" for k in eachindex(v.states)]
             entries = _onehot_entries(v.table, names)
-            _write_dne_table(io, "functable", entries, pdims, pstates, pnames, String[],
-                             nested)
+            _write_dne_table(
+                io, "functable", entries, pdims, pstates, pnames, String[],
+                nested
+            )
         else
             vals = _fmt.(to_rowmajor(v.table))
-            _write_dne_table(io, "probs", vals, pdims, pstates, pnames,
-                             _identifier.(v.states), nested)
+            _write_dne_table(
+                io, "probs", vals, pdims, pstates, pnames,
+                _identifier.(v.states), nested
+            )
         end
     elseif v.kind == UtilityNode && v.table !== nothing
         vals = _fmt.(to_rowmajor(v.table))
@@ -615,8 +707,10 @@ function _write_dne_node(io::IO, v::IRVariable, index, nested::Bool)
         println(io, "\tevidence = ", _dne_evidence_text(v, evidence), ";")
     if v.position !== nothing
         println(io, "\tvisual V1 {")
-        println(io, "\t\tcenter = (", _fmt_coord(v.position[1]), ", ",
-                _fmt_coord(v.position[2]), ");")
+        println(
+            io, "\t\tcenter = (", _fmt_coord(v.position[1]), ", ",
+            _fmt_coord(v.position[2]), ");"
+        )
         println(io, "\t\t};")
     end
     return println(io, "\t};")
@@ -655,8 +749,10 @@ end
 # `cells` is the flat row-major list of table entries (strings). When `child_states` is
 # non-empty the innermost row runs over the child states; otherwise (utility / functable)
 # the innermost row runs over the last parent.
-function _write_dne_table(io::IO, key, cells::Vector{String}, pdims::Tuple, pstates, pnames,
-                          child_states::Vector{String}, nested::Bool)
+function _write_dne_table(
+        io::IO, key, cells::Vector{String}, pdims::Tuple, pstates, pnames,
+        child_states::Vector{String}, nested::Bool
+    )
     if isempty(child_states)
         if isempty(pdims)
             println(io, "\t", key, " = (", cells[1], ");")
@@ -674,12 +770,14 @@ function _write_dne_table(io::IO, key, cells::Vector{String}, pdims::Tuple, psta
         rowstates = pstates
         rownames = pnames
     end
-    width = maximum(length, cells; init=1) + 2
-    hwidth = max(width, maximum(length, header; init=1) + 2)
-    nrows = prod(rowdims; init=1)
+    width = maximum(length, cells; init = 1) + 2
+    hwidth = max(width, maximum(length, header; init = 1) + 2)
+    nrows = prod(rowdims; init = 1)
     configs = collect(_rowmajor_configs(rowdims))
-    cw = [max(maximum(length, rowstates[j]; init=1), length(rownames[j])) + 1
-          for j in eachindex(rowdims)]
+    cw = [
+        max(maximum(length, rowstates[j]; init = 1), length(rownames[j])) + 1
+            for j in eachindex(rowdims)
+    ]
     println(io, "\t", key, " = ")
     hdr = "\t\t// " * join((rpad(h, hwidth) for h in header), "")
     if !isempty(rowdims)
@@ -696,18 +794,20 @@ function _write_dne_table(io::IO, key, cells::Vector{String}, pdims::Tuple, psta
                 all(cfg[j:end] .== rowdims[j:end]) && (post *= ")")
             end
             body = "(" * join((rpad(c * ",", hwidth) for c in cellstrs[1:(end - 1)]), "") *
-                   rpad(cellstrs[end] * ")" * post * (r == nrows ? ";" : ","), hwidth + 2)
+                rpad(cellstrs[end] * ")" * post * (r == nrows ? ";" : ","), hwidth + 2)
         else
             pre = r == 1 ? "(" : ""
             last = cellstrs[end] * (r == nrows ? ");" : ",")
             body = join((rpad(c * ",", hwidth) for c in cellstrs[1:(end - 1)]), "") *
-                   rpad(last, hwidth + 2)
+                rpad(last, hwidth + 2)
         end
         line = "\t\t  " * lpad(pre, length(rowdims)) * body
         if !isempty(rowdims)
             line *= "  // " *
-                    join((rpad(rowstates[j][cfg[j]], cw[j]) for j in eachindex(rowdims)),
-                         "")
+                join(
+                (rpad(rowstates[j][cfg[j]], cw[j]) for j in eachindex(rowdims)),
+                ""
+            )
         end
         println(io, rstrip(line))
     end

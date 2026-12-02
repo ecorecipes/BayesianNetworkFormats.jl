@@ -56,9 +56,11 @@ struct ParseError <: BayesianNetworkFormatsError
     column::Int
 end
 
-function ParseError(message::AbstractString; file::AbstractString="<string>",
-                    line::Integer=0,
-                    column::Integer=0)
+function ParseError(
+        message::AbstractString; file::AbstractString = "<string>",
+        line::Integer = 0,
+        column::Integer = 0
+    )
     return ParseError(String(message), String(file), Int(line), Int(column))
 end
 
@@ -85,8 +87,10 @@ struct UnsupportedNodeError <: BayesianNetworkFormatsError
 end
 
 function UnsupportedNodeError(id, nodetype, format::Symbol)
-    return UnsupportedNodeError(String(id), String(nodetype), format,
-                                "node $(id) of type $(nodetype) is not supported by the $(format) format")
+    return UnsupportedNodeError(
+        String(id), String(nodetype), format,
+        "node $(id) of type $(nodetype) is not supported by the $(format) format"
+    )
 end
 
 function Base.showerror(io::IO, e::UnsupportedNodeError)
@@ -108,8 +112,10 @@ struct NotNormalizedError <: BayesianNetworkFormatsError
 end
 
 function Base.showerror(io::IO, e::NotNormalizedError)
-    return print(io, "NotNormalizedError: row ", e.index, " of the table of ", e.id,
-                 " sums to ", e.total, ", not 1")
+    return print(
+        io, "NotNormalizedError: row ", e.index, " of the table of ", e.id,
+        " sums to ", e.total, ", not 1"
+    )
 end
 
 """
@@ -159,23 +165,29 @@ after sanitisation (see `_identifier`), which would produce a file that cannot b
 struct IdentifierCollisionError <: BayesianNetworkFormatsError
     id::Symbol
     kind::Symbol
-    originals::Tuple{String,String}
+    originals::Tuple{String, String}
     sanitized::String
     format::Symbol
 end
 
 function IdentifierCollisionError(id, kind::Symbol, originals, sanitized, format::Symbol)
-    return IdentifierCollisionError(Symbol(id), kind,
-                                    (String(string(originals[1])),
-                                     String(string(originals[2]))), String(sanitized),
-                                    format)
+    return IdentifierCollisionError(
+        Symbol(id), kind,
+        (
+            String(string(originals[1])),
+            String(string(originals[2])),
+        ), String(sanitized),
+        format
+    )
 end
 
 function Base.showerror(io::IO, e::IdentifierCollisionError)
     where_ = e.kind == :state ? "states of $(e.id)" : "$(e.kind) ids"
-    return print(io, "IdentifierCollisionError: the ", where_, " ",
-                 repr(e.originals[1]), " and ", repr(e.originals[2]),
-                 " both become $(repr(e.sanitized)) in the $(e.format) format; rename one of them")
+    return print(
+        io, "IdentifierCollisionError: the ", where_, " ",
+        repr(e.originals[1]), " and ", repr(e.originals[2]),
+        " both become $(repr(e.sanitized)) in the $(e.format) format; rename one of them"
+    )
 end
 
 """
@@ -200,7 +212,9 @@ end
 
 function Base.showerror(io::IO, e::IdentifierLengthError)
     where_ = e.kind == :state ? "state of $(e.id)" : "$(e.kind) id"
-    return print(io, "IdentifierLengthError: the ", where_, " ", repr(e.name), " is ",
-                 length(e.name), " characters long; the $(e.format) format allows at most ",
-                 e.limit)
+    return print(
+        io, "IdentifierLengthError: the ", where_, " ", repr(e.name), " is ",
+        length(e.name), " characters long; the $(e.format) format allows at most ",
+        e.limit
+    )
 end

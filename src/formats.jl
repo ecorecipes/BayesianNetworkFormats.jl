@@ -100,20 +100,20 @@ const ALL_FORMATS = (NeticaDNE(), GeNIeXDSL(), HuginNET(), BIF(), DSC(), UAI(), 
 # Identifier policy: how a writer turns IR names into identifiers, and the maximum length
 # the format allows (`0` = unlimited). Formats that quote every name (BIF) need neither.
 _id_sanitizer(::NetworkFormat) = nothing
-_id_sanitizer(::Union{NeticaDNE,GeNIeXDSL,HuginNET,DSC}) = _identifier
+_id_sanitizer(::Union{NeticaDNE, GeNIeXDSL, HuginNET, DSC}) = _identifier
 _id_sanitizer(::UAI) = _uai_word
 _state_sanitizer(::NetworkFormat) = nothing
-_state_sanitizer(::Union{NeticaDNE,GeNIeXDSL}) = _identifier
+_state_sanitizer(::Union{NeticaDNE, GeNIeXDSL}) = _identifier
 _state_sanitizer(::UAI) = _uai_word
 _identifier_limit(::NetworkFormat) = 0
 _identifier_limit(::NeticaDNE) = 30
 
 _supports_decisions(::NetworkFormat) = false
-_supports_decisions(::Union{NeticaDNE,GeNIeXDSL,HuginNET,IRJSON}) = true
+_supports_decisions(::Union{NeticaDNE, GeNIeXDSL, HuginNET, IRJSON}) = true
 _supports_mau(::NetworkFormat) = false
-_supports_mau(::Union{GeNIeXDSL,IRJSON}) = true
+_supports_mau(::Union{GeNIeXDSL, IRJSON}) = true
 _allows_missing_tables(::NetworkFormat) = false
-_allows_missing_tables(::Union{NeticaDNE,HuginNET,IRJSON}) = true
+_allows_missing_tables(::Union{NeticaDNE, HuginNET, IRJSON}) = true
 
 # --- shared helpers --------------------------------------------------------------------
 
@@ -124,7 +124,7 @@ Turn an arbitrary string into a C-style identifier for formats that require one 
 GeNIe, HUGIN): `>=`/`<=`/`>`/`<` become `ge`/`le`/`gt`/`lt`, runs of other characters become
 `_`, and a leading digit gets a `_` prefix.
 """
-function _identifier(s::AbstractString; default::AbstractString="_")
+function _identifier(s::AbstractString; default::AbstractString = "_")
     t = String(s)
     t = replace(t, ">=" => "ge", "<=" => "le", ">" => "gt", "<" => "lt")
     t = replace(t, r"[^A-Za-z0-9_]+" => "_")
@@ -148,7 +148,7 @@ _fmt(x::Real) = string(Float64(x))
 Number formatting for coordinates and levels: integer-valued numbers print without `.0`.
 """
 _fmt_coord(x::Real) = (isinteger(x) && abs(x) < 2.0^63) ? string(Int(x)) :
-                      string(Float64(x))
+    string(Float64(x))
 
 _index(ir::NetworkIR) = Dict(v.id => v for v in ir.variables)
 
@@ -164,8 +164,12 @@ _parent_dims(index, v::IRVariable) = Tuple(nstates(index[p]) for p in v.parents)
 
 Every index tuple over `dims` in row-major order (last dimension fastest), 1-based.
 """
-_rowmajor_configs(dims::Tuple) = vec([reverse(Tuple(ci))
-                                      for ci in CartesianIndices(reverse(dims))])
+_rowmajor_configs(dims::Tuple) = vec(
+    [
+        reverse(Tuple(ci))
+            for ci in CartesianIndices(reverse(dims))
+    ]
+)
 
 """
     _flatten_numbers(x, id, file; symbols=Dict()) -> Vector{Float64}
@@ -173,7 +177,7 @@ _rowmajor_configs(dims::Tuple) = vec([reverse(Tuple(ci))
 Collect every number from a possibly nested list, ignoring the nesting; `symbols` maps
 identifier tokens (`@imposs`, `INFINITY`) to values.
 """
-function _flatten_numbers(x, id, file; symbols=Dict{Symbol,Float64}())
+function _flatten_numbers(x, id, file; symbols = Dict{Symbol, Float64}())
     out = Float64[]
     _flatten_numbers!(out, x, id, file, symbols)
     return out
@@ -233,11 +237,17 @@ end
 `n`, the number of states of `what` (a variable or node, as the message should name it),
 or a [`ParseError`](@ref) when it exceeds `max_states`.
 """
-function _check_states(n::Integer, what, file, max_states::Integer; line::Integer=0,
-                       column::Integer=0)
+function _check_states(
+        n::Integer, what, file, max_states::Integer; line::Integer = 0,
+        column::Integer = 0
+    )
     n <= max_states ||
-        throw(ParseError("$(what) has $(n) states, more than max_states = $(max_states); pass a larger max_states to read it";
-                         file, line, column))
+        throw(
+        ParseError(
+            "$(what) has $(n) states, more than max_states = $(max_states); pass a larger max_states to read it";
+            file, line, column
+        )
+    )
     return Int(n)
 end
 
@@ -252,8 +262,10 @@ size can match a short list of values, or reach `reshape` or `fill` as an
 `ArgumentError`. A zero dimension makes the product zero whatever the others are, as it
 does for an `Array`. Pass `max_table_cells=typemax(Int)` for a count that is not a table.
 """
-function _table_length(dims, what, file; max_table_cells::Integer, line::Integer=0,
-                       column::Integer=0)
+function _table_length(
+        dims, what, file; max_table_cells::Integer, line::Integer = 0,
+        column::Integer = 0
+    )
     ds = collect(Int, dims)
     any(iszero, ds) && return 0
     shown() = length(ds) <= 8 ? join(ds, " x ") : join(first(ds, 8), " x ") * " x ..."
@@ -261,12 +273,20 @@ function _table_length(dims, what, file; max_table_cells::Integer, line::Integer
     for d in ds
         n, overflow = Base.Checked.mul_with_overflow(n, d)
         overflow &&
-            throw(ParseError("$(what) has dimensions $(shown()), more cells than a 64-bit integer can count";
-                             file, line, column))
+            throw(
+            ParseError(
+                "$(what) has dimensions $(shown()), more cells than a 64-bit integer can count";
+                file, line, column
+            )
+        )
     end
     n <= max_table_cells ||
-        throw(ParseError("$(what) has $(n) cells (dimensions $(shown())), more than max_table_cells = $(max_table_cells); pass a larger max_table_cells to read it";
-                         file, line, column))
+        throw(
+        ParseError(
+            "$(what) has $(n) cells (dimensions $(shown())), more than max_table_cells = $(max_table_cells); pass a larger max_table_cells to read it";
+            file, line, column
+        )
+    )
     return n
 end
 
@@ -290,20 +310,32 @@ Build a deterministic `(parents..., child)` table from one resulting state per p
 configuration, listed row-major over the parents. The size of the table is checked
 against `max_table_cells` before it is allocated.
 """
-function _onehot(entries::AbstractVector{<:AbstractString}, states, pdims::Tuple, id, file;
-                 max_table_cells::Integer)
+function _onehot(
+        entries::AbstractVector{<:AbstractString}, states, pdims::Tuple, id, file;
+        max_table_cells::Integer
+    )
     _table_length((pdims..., length(states)), "the table of $(id)", file; max_table_cells)
-    n = _table_length(pdims, "the function table of $(id)", file;
-                      max_table_cells=typemax(Int))
+    n = _table_length(
+        pdims, "the function table of $(id)", file;
+        max_table_cells = typemax(Int)
+    )
     length(entries) == n ||
-        throw(ParseError("function table of $(id) has $(length(entries)) entries; expected $(n)";
-                         file))
+        throw(
+        ParseError(
+            "function table of $(id) has $(length(entries)) entries; expected $(n)";
+            file
+        )
+    )
     table = zeros(Float64, pdims..., length(states))
     for (k, cfg) in enumerate(_rowmajor_configs(pdims))
         j = findfirst(==(entries[k]), states)
         j === nothing &&
-            throw(ParseError("function table of $(id) names $(repr(entries[k])), which is not a state of $(id)";
-                             file))
+            throw(
+            ParseError(
+                "function table of $(id) names $(repr(entries[k])), which is not a state of $(id)";
+                file
+            )
+        )
         table[cfg..., j] = 1.0
     end
     return table
@@ -330,8 +362,14 @@ Resulting state per parent configuration (row-major over parents) of a one-hot t
 """
 function _onehot_entries(table::Array{Float64}, states)
     pdims = size(table)[1:(end - 1)]
-    return String[states[findfirst(==(1.0), view(table, cfg..., :))]
-                  for cfg in _rowmajor_configs(pdims)]
+    out = String[]
+    for cfg in _rowmajor_configs(pdims)
+        j = findfirst(==(1.0), view(table, cfg..., :))
+        j === nothing &&
+            throw(ValidationError(:network, "expected a one-hot table row"))
+        push!(out, String(states[j]))
+    end
+    return out
 end
 
 """
@@ -339,10 +377,14 @@ end
 
 Record a node dropped by a non-strict read.
 """
-function _skip!(skipped::Vector{Dict{String,Any}}, id, nodetype, reason)
-    push!(skipped,
-          Dict{String,Any}("id" => String(id), "type" => String(nodetype),
-                           "reason" => String(reason)))
+function _skip!(skipped::Vector{Dict{String, Any}}, id, nodetype, reason)
+    push!(
+        skipped,
+        Dict{String, Any}(
+            "id" => String(id), "type" => String(nodetype),
+            "reason" => String(reason)
+        )
+    )
     return skipped
 end
 
@@ -351,7 +393,7 @@ end
 
 Remove (transitively) every variable whose parent was skipped, recording it in `skipped`.
 """
-function _drop_orphans!(vars::Vector{IRVariable}, skipped::Vector{Dict{String,Any}})
+function _drop_orphans!(vars::Vector{IRVariable}, skipped::Vector{Dict{String, Any}})
     changed = true
     while changed
         changed = false
@@ -359,8 +401,10 @@ function _drop_orphans!(vars::Vector{IRVariable}, skipped::Vector{Dict{String,An
         for (i, v) in enumerate(vars)
             missing_parent = findfirst(p -> !(p in ids), v.parents)
             if missing_parent !== nothing
-                _skip!(skipped, v.id, _KIND_NAMES[v.kind],
-                       "parent $(v.parents[missing_parent]) was skipped")
+                _skip!(
+                    skipped, v.id, _KIND_NAMES[v.kind],
+                    "parent $(v.parents[missing_parent]) was skipped"
+                )
                 deleteat!(vars, i)
                 changed = true
                 break
@@ -375,12 +419,14 @@ end
 
 Assemble and validate a freshly parsed network (missing tables allowed).
 """
-function _finish_read(name, vars, fmt::NetworkFormat, file; mau=MAUNode[],
-                      extras=Dict{Symbol,Any}(),
-                      skipped=Dict{String,Any}[], atol=1e-6, renormalize=false)
+function _finish_read(
+        name, vars, fmt::NetworkFormat, file; mau = MAUNode[],
+        extras = Dict{Symbol, Any}(),
+        skipped = Dict{String, Any}[], atol = 1.0e-6, renormalize = false
+    )
     isempty(skipped) || (extras[:skipped] = skipped)
-    ir = NetworkIR(name, vars; format=format_name(fmt), source=String(file), mau, extras)
-    return validate(ir; atol, renormalize, allow_missing_tables=true)
+    ir = NetworkIR(name, vars; format = format_name(fmt), source = String(file), mau, extras)
+    return validate(ir; atol, renormalize, allow_missing_tables = true)
 end
 
 """
@@ -389,7 +435,7 @@ end
 Validate `ir` and raise [`UnsupportedNodeError`](@ref) for node kinds the format cannot hold.
 """
 function _check_writable(ir::NetworkIR, fmt::NetworkFormat)
-    validate(ir; allow_missing_tables=_allows_missing_tables(fmt))
+    validate(ir; allow_missing_tables = _allows_missing_tables(fmt))
     name = format_name(fmt)
     if !_supports_decisions(fmt)
         for v in ir.variables
@@ -400,8 +446,12 @@ function _check_writable(ir::NetworkIR, fmt::NetworkFormat)
     if !_supports_mau(fmt)
         for m in ir.mau
             all(==(1.0), m.weights) ||
-                throw(UnsupportedNodeError(String(m.id), "mau with non-unit weights", name,
-                                           "MAU node $(m.id) has weights $(m.weights); the $(name) format only sums utility nodes with unit weights"))
+                throw(
+                UnsupportedNodeError(
+                    String(m.id), "mau with non-unit weights", name,
+                    "MAU node $(m.id) has weights $(m.weights); the $(name) format only sums utility nodes with unit weights"
+                )
+            )
         end
     end
     _check_identifiers(ir, fmt)
@@ -423,7 +473,7 @@ function _check_identifiers(ir::NetworkIR, fmt::NetworkFormat)
     limit = _identifier_limit(fmt)
     idfun = _id_sanitizer(fmt)
     if idfun !== nothing
-        seen = Dict{String,String}()
+        seen = Dict{String, String}()
         for v in ir.variables
             word = idfun(v.id)
             _check_writable_name(fmt, :variable, word, v.id, v.id)
@@ -438,7 +488,7 @@ function _check_identifiers(ir::NetworkIR, fmt::NetworkFormat)
     stfun = _state_sanitizer(fmt)
     if stfun !== nothing
         for v in ir.variables
-            seen = Dict{String,String}()
+            seen = Dict{String, String}()
             for s in v.states
                 word = stfun(s)
                 _check_writable_name(fmt, :state, word, v.id, s)
@@ -466,19 +516,29 @@ function _check_writable_name(fmt::NetworkFormat, kind::Symbol, word, id, origin
     why = _unwritable(fmt, kind, word)
     why === nothing && return nothing
     what = kind == :state ? "the state $(repr(string(original))) of $(id)" :
-           "the variable id $(repr(string(original)))"
-    throw(ValidationError(Symbol(id),
-                          "$(what) cannot be written in the $(format_name(fmt)) format: $(why); rename it"))
+        "the variable id $(repr(string(original)))"
+    throw(
+        ValidationError(
+            Symbol(id),
+            "$(what) cannot be written in the $(format_name(fmt)) format: $(why); rename it"
+        )
+    )
 end
 
-function _record_identifier!(seen::Dict{String,String}, sanitized::AbstractString, original,
-                             id, kind::Symbol, limit::Int, format::Symbol)
+function _record_identifier!(
+        seen::Dict{String, String}, sanitized::AbstractString, original,
+        id, kind::Symbol, limit::Int, format::Symbol
+    )
     limit > 0 && length(sanitized) > limit &&
         throw(IdentifierLengthError(id, kind, sanitized, limit, format))
     prev = get(seen, sanitized, nothing)
     prev === nothing ||
-        throw(IdentifierCollisionError(id, kind, (prev, string(original)), sanitized,
-                                       format))
+        throw(
+        IdentifierCollisionError(
+            id, kind, (prev, string(original)), sanitized,
+            format
+        )
+    )
     seen[String(sanitized)] = String(string(original))
     return seen
 end
@@ -511,14 +571,16 @@ function _write_atomic(path::AbstractString, bytes::AbstractVector{UInt8})
     dir = dirname(abspath(target))
     # name the target, not the temporary file, when the directory is missing
     isdir(dir) || throw(SystemError("opening file $(repr(String(path)))", 2))
-    tmp = joinpath(dir,
-                   "." * basename(target) * "." * string(rand(UInt64); base=16) * ".tmp")
+    tmp = joinpath(
+        dir,
+        "." * basename(target) * "." * string(rand(UInt64); base = 16) * ".tmp"
+    )
     try
         open(io -> write(io, bytes), tmp, "w")
         isfile(target) && chmod(tmp, filemode(target) & 0o777)
         Base.rename(tmp, target)
     catch
-        rm(tmp; force=true)
+        rm(tmp; force = true)
         rethrow()
     end
     return path
@@ -531,8 +593,12 @@ The table of `v`, or a [`ValidationError`](@ref) when the format needs one and i
 """
 function _require_table(v::IRVariable, fmt::NetworkFormat)
     v.table === nothing &&
-        throw(ValidationError(v.id,
-                              "variable $(v.id) has no table, which the $(format_name(fmt)) format requires"))
+        throw(
+        ValidationError(
+            v.id,
+            "variable $(v.id) has no table, which the $(format_name(fmt)) format requires"
+        )
+    )
     return v.table
 end
 

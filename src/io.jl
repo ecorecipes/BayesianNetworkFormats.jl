@@ -12,25 +12,45 @@ asking for `gunzip`; the binary Netica `.neta` format is out of scope.
 function detect_format(path::AbstractString)
     lower = lowercase(path)
     endswith(lower, ".gz") &&
-        throw(FormatDetectionError(path,
-                                   "$(path) is gzip-compressed; decompress it first (gunzip -k $(path))"))
+        throw(
+        FormatDetectionError(
+            path,
+            "$(path) is gzip-compressed; decompress it first (gunzip -k $(path))"
+        )
+    )
     endswith(lower, ".neta") &&
-        throw(FormatDetectionError(path,
-                                   "$(path) is a binary Netica .neta file, which is out of scope; save it as .dne from Netica"))
+        throw(
+        FormatDetectionError(
+            path,
+            "$(path) is a binary Netica .neta file, which is out of scope; save it as .dne from Netica"
+        )
+    )
     for fmt in ALL_FORMATS, ext in _extensions(fmt)
         endswith(lower, ext) && return fmt
     end
-    isfile(path) || throw(FormatDetectionError(path,
-                                               "cannot detect the format of $(path) from its extension and the file does not exist"))
+    isfile(path) || throw(
+        FormatDetectionError(
+            path,
+            "cannot detect the format of $(path) from its extension and the file does not exist"
+        )
+    )
     head = open(path) do io
         return String(read(io, 512))
     end
     startswith(head, "\x1f\x8b") &&
-        throw(FormatDetectionError(path,
-                                   "$(path) is gzip-compressed; decompress it first (gunzip -k $(path))"))
+        throw(
+        FormatDetectionError(
+            path,
+            "$(path) is gzip-compressed; decompress it first (gunzip -k $(path))"
+        )
+    )
     fmt = _sniff(strip_bom(head))
-    fmt === nothing && throw(FormatDetectionError(path,
-                                                  "cannot detect the format of $(path) from its extension or contents"))
+    fmt === nothing && throw(
+        FormatDetectionError(
+            path,
+            "cannot detect the format of $(path) from its extension or contents"
+        )
+    )
     return fmt
 end
 
@@ -74,29 +94,37 @@ ir = read_network(fixture_path("bif/asia.bif"))
 marginal(ir, :dysp)   # [0.436, 0.564]
 ```
 """
-function read_network(path::AbstractString; format::Union{Nothing,NetworkFormat}=nothing,
-                      strict::Bool=true, atol::Real=1e-6, renormalize::Bool=false,
-                      names=nothing, max_states::Integer=DEFAULT_MAX_STATES,
-                      max_table_cells::Integer=DEFAULT_MAX_TABLE_CELLS)
+function read_network(
+        path::AbstractString; format::Union{Nothing, NetworkFormat} = nothing,
+        strict::Bool = true, atol::Real = 1.0e-6, renormalize::Bool = false,
+        names = nothing, max_states::Integer = DEFAULT_MAX_STATES,
+        max_table_cells::Integer = DEFAULT_MAX_TABLE_CELLS
+    )
     fmt = format === nothing ? detect_format(path) : format
     isfile(path) || throw(SystemError("opening file $(repr(path))", 2))
     return open(path) do io
-        return read_network(io, fmt; file=path, strict, atol, renormalize, names,
-                            max_states, max_table_cells)
+        return read_network(
+            io, fmt; file = path, strict, atol, renormalize, names,
+            max_states, max_table_cells
+        )
     end
 end
 
-function read_network(io::IO, fmt::NetworkFormat; file::AbstractString="<string>",
-                      strict::Bool=true,
-                      atol::Real=1e-6, renormalize::Bool=false, names=nothing,
-                      max_states::Integer=DEFAULT_MAX_STATES,
-                      max_table_cells::Integer=DEFAULT_MAX_TABLE_CELLS)
+function read_network(
+        io::IO, fmt::NetworkFormat; file::AbstractString = "<string>",
+        strict::Bool = true,
+        atol::Real = 1.0e-6, renormalize::Bool = false, names = nothing,
+        max_states::Integer = DEFAULT_MAX_STATES,
+        max_table_cells::Integer = DEFAULT_MAX_TABLE_CELLS
+    )
     _check_limits(max_states, max_table_cells)
     if names !== nothing
         fmt isa UAI ||
             throw(ArgumentError("the names keyword is only supported by the UAI format, not by $(format_name(fmt))"))
-        return read_uai(io; file, strict, atol, renormalize, names, max_states,
-                        max_table_cells)
+        return read_uai(
+            io; file, strict, atol, renormalize, names, max_states,
+            max_table_cells
+        )
     end
     return _read(fmt, io; file, strict, atol, renormalize, max_states, max_table_cells)
 end
@@ -108,8 +136,10 @@ _read(::BIF, io; kw...) = read_bif(io; kw...)
 _read(::DSC, io; kw...) = read_dsc(io; kw...)
 _read(::UAI, io; kw...) = read_uai(io; kw...)
 function _read(::IRJSON, io; file, strict, atol, renormalize, max_states, max_table_cells)
-    return validate(read_ir_json(io; file, max_states, max_table_cells); atol, renormalize,
-                    allow_missing_tables=true)
+    return validate(
+        read_ir_json(io; file, max_states, max_table_cells); atol, renormalize,
+        allow_missing_tables = true
+    )
 end
 
 """
@@ -127,8 +157,10 @@ writing a temporary file in the same directory and renaming it over the target, 
 failure part-way never leaves a truncated or partial file. An existing file keeps its
 permissions, and a symbolic link to a file is written through.
 """
-function write_network(path::AbstractString, ir::NetworkIR;
-                       format::Union{Nothing,NetworkFormat}=nothing)
+function write_network(
+        path::AbstractString, ir::NetworkIR;
+        format::Union{Nothing, NetworkFormat} = nothing
+    )
     fmt = format === nothing ? detect_format(path) : format
     model = _serialise(io -> write_network(io, ir, fmt))
     names = fmt isa UAI ? _serialise(io -> write_uai_names(io, ir)) : nothing
@@ -137,7 +169,7 @@ function write_network(path::AbstractString, ir::NetworkIR;
     return path
 end
 
-function write_network(io::IO, ir::NetworkIR, fmt::NeticaDNE; nested::Bool=true)
+function write_network(io::IO, ir::NetworkIR, fmt::NeticaDNE; nested::Bool = true)
     return write_dne(io, ir; nested)
 end
 write_network(io::IO, ir::NetworkIR, ::GeNIeXDSL) = write_xdsl(io, ir)

@@ -13,7 +13,7 @@ an index exactly only up to 2^53, so readers take a state index from the text wi
 struct Token
     kind::Symbol
     text::String
-    value::Union{Nothing,Float64}
+    value::Union{Nothing, Float64}
     line::Int
     column::Int
     start::Int
@@ -38,26 +38,38 @@ struct TokenizerOptions
     state_index::Bool
 end
 
-function TokenizerOptions(; line_comments=["//"], block_comments::Bool=true,
-                          ident_chars::AbstractString="", punct::AbstractString="(){}=;,|",
-                          string_continuation::Bool=false, state_index::Bool=false)
-    return TokenizerOptions(String[line_comments...], block_comments, String(ident_chars),
-                            String(punct), string_continuation, state_index)
+function TokenizerOptions(;
+        line_comments = ["//"], block_comments::Bool = true,
+        ident_chars::AbstractString = "", punct::AbstractString = "(){}=;,|",
+        string_continuation::Bool = false, state_index::Bool = false
+    )
+    return TokenizerOptions(
+        String[line_comments...], block_comments, String(ident_chars),
+        String(punct), string_continuation, state_index
+    )
 end
 
-const DNE_TOKENS = TokenizerOptions(; line_comments=["//"], block_comments=true,
-                                    ident_chars="",
-                                    punct="(){}=;,|", string_continuation=true,
-                                    state_index=true)
-const NET_TOKENS = TokenizerOptions(; line_comments=["%"], block_comments=false,
-                                    ident_chars="",
-                                    punct="(){}=;|,", string_continuation=false)
-const BIF_TOKENS = TokenizerOptions(; line_comments=["//"], block_comments=true,
-                                    ident_chars="-.",
-                                    punct="(){}[],;|=", string_continuation=false)
-const DSC_TOKENS = TokenizerOptions(; line_comments=["//"], block_comments=true,
-                                    ident_chars="-.",
-                                    punct="(){}[],;|=:", string_continuation=false)
+const DNE_TOKENS = TokenizerOptions(;
+    line_comments = ["//"], block_comments = true,
+    ident_chars = "",
+    punct = "(){}=;,|", string_continuation = true,
+    state_index = true
+)
+const NET_TOKENS = TokenizerOptions(;
+    line_comments = ["%"], block_comments = false,
+    ident_chars = "",
+    punct = "(){}=;|,", string_continuation = false
+)
+const BIF_TOKENS = TokenizerOptions(;
+    line_comments = ["//"], block_comments = true,
+    ident_chars = "-.",
+    punct = "(){}[],;|=", string_continuation = false
+)
+const DSC_TOKENS = TokenizerOptions(;
+    line_comments = ["//"], block_comments = true,
+    ident_chars = "-.",
+    punct = "(){}[],;|=:", string_continuation = false
+)
 
 const _NUMBER_RE = r"^[+-]?(?:0[xX][0-9a-fA-F]+|(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)"
 const _STATE_INDEX_RE = r"^#[0-9]+"
@@ -73,8 +85,10 @@ end
 Split `src` into tokens, dropping comments. Throws [`ParseError`](@ref) with the file, line
 and column on an unterminated string or comment, or an unexpected character.
 """
-function tokenize(src::AbstractString, opts::TokenizerOptions;
-                  file::AbstractString="<string>")
+function tokenize(
+        src::AbstractString, opts::TokenizerOptions;
+        file::AbstractString = "<string>"
+    )
     s = String(src)
     toks = Token[]
     i = firstindex(s)
@@ -108,7 +122,7 @@ function tokenize(src::AbstractString, opts::TokenizerOptions;
         if opts.block_comments && startswith(rest, "/*")
             j = findnext("*/", s, i)
             j === nothing &&
-                throw(ParseError("unterminated block comment"; file, line, column=col))
+                throw(ParseError("unterminated block comment"; file, line, column = col))
             for k in eachindex(SubString(s, i, first(j)))
                 SubString(s, i, first(j))[k] == '\n' && (line += 1)
             end
@@ -144,7 +158,7 @@ function tokenize(src::AbstractString, opts::TokenizerOptions;
                         linestart = nextind(s, j)
                         if opts.string_continuation
                             while j < n &&
-                                (s[nextind(s, j)] == ' ' || s[nextind(s, j)] == '\t')
+                                    (s[nextind(s, j)] == ' ' || s[nextind(s, j)] == '\t')
                                 j = nextind(s, j)
                             end
                         else
@@ -163,7 +177,7 @@ function tokenize(src::AbstractString, opts::TokenizerOptions;
                 j = nextind(s, j)
             end
             closed ||
-                throw(ParseError("unterminated string literal"; file, line, column=col))
+                throw(ParseError("unterminated string literal"; file, line, column = col))
             push!(toks, Token(:string, String(take!(buf)), nothing, line, col, i, j))
             i = nextind(s, j)
             continue
@@ -173,23 +187,31 @@ function tokenize(src::AbstractString, opts::TokenizerOptions;
             txt = m.match
             after = i + ncodeunits(txt)
             if after <= n && _ident_char(s[after], opts.ident_chars) &&
-               !(txt[end] in ('.',))
+                    !(txt[end] in ('.',))
                 # identifier that starts with a digit (e.g. BIF state name `1st`)
                 j = after
                 while j <= n && _ident_char(s[j], opts.ident_chars)
                     j = nextind(s, j)
                 end
-                push!(toks,
-                      Token(:ident, s[i:prevind(s, j)], nothing, line, col, i,
-                            prevind(s, j)))
+                push!(
+                    toks,
+                    Token(
+                        :ident, s[i:prevind(s, j)], nothing, line, col, i,
+                        prevind(s, j)
+                    )
+                )
                 i = j
                 continue
             end
             val = if occursin(r"^[+-]?0[xX]", txt)
-                hex = tryparse(Int, replace(txt, r"^[+-]?0[xX]" => ""); base=16)
+                hex = tryparse(Int, replace(txt, r"^[+-]?0[xX]" => ""); base = 16)
                 hex === nothing &&
-                    throw(ParseError("hexadecimal number $(txt) does not fit a 64-bit integer";
-                                     file, line, column=col))
+                    throw(
+                    ParseError(
+                        "hexadecimal number $(txt) does not fit a 64-bit integer";
+                        file, line, column = col
+                    )
+                )
                 Float64(hex) * (startswith(txt, "-") ? -1 : 1)
             else
                 parse(Float64, txt)
@@ -201,16 +223,26 @@ function tokenize(src::AbstractString, opts::TokenizerOptions;
         if opts.state_index && c == '#'
             m = match(_STATE_INDEX_RE, rest)
             m === nothing &&
-                throw(ParseError("expected a state index after '#'"; file, line,
-                                 column=col))
+                throw(
+                ParseError(
+                    "expected a state index after '#'"; file, line,
+                    column = col
+                )
+            )
             txt = m.match
             after = i + ncodeunits(txt)
             k = tryparse(Int, txt[2:end])
             k === nothing &&
-                throw(ParseError("state index $(txt) does not fit a 64-bit integer"; file,
-                                 line, column=col))
-            push!(toks,
-                  Token(:stateindex, String(txt), Float64(k), line, col, i, after - 1))
+                throw(
+                ParseError(
+                    "state index $(txt) does not fit a 64-bit integer"; file,
+                    line, column = col
+                )
+            )
+            push!(
+                toks,
+                Token(:stateindex, String(txt), Float64(k), line, col, i, after - 1)
+            )
             i = after
             continue
         end
@@ -219,8 +251,10 @@ function tokenize(src::AbstractString, opts::TokenizerOptions;
             while j <= n && _ident_char(s[j], opts.ident_chars)
                 j = nextind(s, j)
             end
-            push!(toks,
-                  Token(:ident, s[i:prevind(s, j)], nothing, line, col, i, prevind(s, j)))
+            push!(
+                toks,
+                Token(:ident, s[i:prevind(s, j)], nothing, line, col, i, prevind(s, j))
+            )
             i = j
             continue
         end
@@ -229,7 +263,7 @@ function tokenize(src::AbstractString, opts::TokenizerOptions;
             i = nextind(s, i)
             continue
         end
-        throw(ParseError("unexpected character $(repr(c))"; file, line, column=col))
+        throw(ParseError("unexpected character $(repr(c))"; file, line, column = col))
     end
     push!(toks, Token(:eof, "", nothing, line, max(i - linestart + 1, 1), i, i))
     return toks
@@ -256,13 +290,15 @@ files are routinely saved with one; left in place it is just an unexpected chara
 """
 strip_bom(s::AbstractString) = startswith(s, '\ufeff') ? SubString(s, nextind(s, 1)) : s
 
-function TokenStream(src::AbstractString, opts::TokenizerOptions;
-                     file::AbstractString="<string>")
+function TokenStream(
+        src::AbstractString, opts::TokenizerOptions;
+        file::AbstractString = "<string>"
+    )
     stripped = strip_bom(src)
     return TokenStream(tokenize(stripped, opts; file), 1, String(file), String(stripped))
 end
 
-peek(ts::TokenStream, k::Int=0) = ts.tokens[min(ts.pos + k, length(ts.tokens))]
+peek(ts::TokenStream, k::Int = 0) = ts.tokens[min(ts.pos + k, length(ts.tokens))]
 
 function next!(ts::TokenStream)
     t = peek(ts)
@@ -270,11 +306,11 @@ function next!(ts::TokenStream)
     return t
 end
 
-function _is(t::Token, kind::Symbol, text=nothing)
+function _is(t::Token, kind::Symbol, text = nothing)
     return t.kind == kind && (text === nothing || t.text == text)
 end
 
-function accept!(ts::TokenStream, kind::Symbol, text=nothing)
+function accept!(ts::TokenStream, kind::Symbol, text = nothing)
     t = peek(ts)
     _is(t, kind, text) || return nothing
     return next!(ts)
@@ -283,7 +319,7 @@ end
 _describe(t::Token) = t.kind == :eof ? "end of input" : "$(t.kind) $(repr(t.text))"
 
 function parse_error(ts::TokenStream, t::Token, msg::AbstractString)
-    throw(ParseError(msg; file=ts.file, line=t.line, column=t.column))
+    throw(ParseError(msg; file = ts.file, line = t.line, column = t.column))
 end
 parse_error(ts::TokenStream, msg::AbstractString) = parse_error(ts, peek(ts), msg)
 
@@ -292,8 +328,9 @@ parse_error(ts::TokenStream, msg::AbstractString) = parse_error(ts, peek(ts), ms
 # the `InexactError` of `Int(x)`.
 function token_int(ts::TokenStream, t::Token)
     v = t.value
-    (isinteger(v) && -2.0^63 <= v < 2.0^63) ||
+    if v === nothing || !(isinteger(v) && -2.0^63 <= v < 2.0^63)
         parse_error(ts, t, "expected an integer, got $(_describe(t))")
+    end
     return Int(v)
 end
 expect_int!(ts::TokenStream) = token_int(ts, expect!(ts, :number))
@@ -334,11 +371,13 @@ function check_nesting(ts::TokenStream)
     return ts
 end
 
-function expect!(ts::TokenStream, kind::Symbol, text=nothing)
+function expect!(ts::TokenStream, kind::Symbol, text = nothing)
     t = peek(ts)
     _is(t, kind, text) ||
-        parse_error(ts, t,
-                    "expected $(text === nothing ? kind : repr(text)), got $(_describe(t))")
+        parse_error(
+        ts, t,
+        "expected $(text === nothing ? kind : repr(text)), got $(_describe(t))"
+    )
     return next!(ts)
 end
 

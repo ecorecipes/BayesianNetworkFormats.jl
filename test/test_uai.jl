@@ -4,8 +4,8 @@
         @test ir.format == :uai
         @test ir.name == "asia"
         @test isequivalent(ir, golden("uai_asia.bnir.json"))
-        @test isequivalent(ir, read_network(fix("bif/asia.bif")); name=false)
-        @test marginal(ir, :dysp) ≈ [0.4360, 0.5640] atol = 1e-4
+        @test isequivalent(ir, read_network(fix("bif/asia.bif")); name = false)
+        @test marginal(ir, :dysp) ≈ [0.436, 0.564] atol = 1.0e-4
         text = read(fix("uai/asia.uai"), String)
         @test startswith(text, "BAYES\n8\n2 2 2 2 2 2 2 2\n8\n")
         @test occursin("\n3 4 5 7\n", text)          # dysp: parents bronc(4), either(5), child 7
@@ -15,12 +15,16 @@
         ir = parse_string(read(fix("uai/asia.uai"), String), UAI())
         @test [v.id for v in ir.variables] == [Symbol("X$(i)") for i in 0:7]
         @test variable(ir, :X0).states == ["s0", "s1"]
-        @test isequivalent(ir, read_network(fix("uai/habitat_reference.uai"));
-                           name=false) == false
+        @test isequivalent(
+            ir, read_network(fix("uai/habitat_reference.uai"));
+            name = false
+        ) == false
         hab = read_network(fix("uai/habitat_reference.uai"))
         @test isequivalent(hab, golden("uai_habitat_reference.bnir.json"))
-        @test isequivalent(hab, habitat_reference_ir(); titles=false, positions=false,
-                           comments=false, extras=false)
+        @test isequivalent(
+            hab, habitat_reference_ir(); titles = false, positions = false,
+            comments = false, extras = false
+        )
     end
 
     @testset "ChestClinic.uai written outside this package" begin
@@ -38,8 +42,8 @@
         # X7 is dysp, X6 is xray: the published asia marginals, computed from a file this
         # package did not write. Only the child-fastest row-major reading normalises, so
         # this pins the layout against an external file.
-        @test marginal(ir, :X7) ≈ [0.4360, 0.5640] atol = 1e-4
-        @test marginal(ir, :X6) ≈ [0.1103, 0.8897] atol = 1e-4
+        @test marginal(ir, :X7) ≈ [0.436, 0.564] atol = 1.0e-4
+        @test marginal(ir, :X6) ≈ [0.1103, 0.8897] atol = 1.0e-4
         asia = read_network(fix("bif/asia.bif"))
         @test marginal(ir, :X7) ≈ marginal(asia, :dysp)
         @test variable(ir, :X7).table ≈ variable(asia, :dysp).table
@@ -55,8 +59,10 @@
         end
         @test e isa UnsupportedNodeError
         @test e.nodetype == "MARKOV"
-        @test_throws ParseError parse_string("BAYES\n1\n2\n1\n1 0\n\n3\n0.5 0.5 0.1\n",
-                                             UAI())
+        @test_throws ParseError parse_string(
+            "BAYES\n1\n2\n1\n1 0\n\n3\n0.5 0.5 0.1\n",
+            UAI()
+        )
         @test_throws ParseError parse_string("BAYES\n1\n2\n1\n1 0\n\n2\n0.5\n", UAI())
         @test_throws ParseError parse_string("BAYES\n1\n2\n1\n1 5\n\n2\n0.5 0.5\n", UAI())
         @test_throws ParseError parse_string("", UAI())
@@ -64,9 +70,13 @@
     end
 
     @testset "names that the sidecar does not read back as written" begin
-        two(a, b; name="") = NetworkIR(name,
-                                       [IRVariable(a; states=["a", "b"], table=[0.5, 0.5]),
-                                        IRVariable(b; states=["c", "d"], table=[0.5, 0.5])])
+        two(a, b; name = "") = NetworkIR(
+            name,
+            [
+                IRVariable(a; states = ["a", "b"], table = [0.5, 0.5]),
+                IRVariable(b; states = ["c", "d"], table = [0.5, 0.5]),
+            ]
+        )
         mktempdir() do dir
             path = joinpath(dir, "n.uai")
             # The line of a first variable called `network` was read as the network name, so
@@ -93,25 +103,43 @@
             @test occursin("comment", e.message)
             @test !isfile(hashed) && !isfile(hashed * ".names")
             @test_throws ValidationError write_string(hash, UAI())
-            @test_throws ValidationError BayesianNetworkFormats.write_uai_names(IOBuffer(),
-                                                                                hash)
-            write_network(path,
-                          NetworkIR("",
-                                    [IRVariable(:A; states=["#a", "b"], table=[0.5, 0.5])]))
+            @test_throws ValidationError BayesianNetworkFormats.write_uai_names(
+                IOBuffer(),
+                hash
+            )
+            write_network(
+                path,
+                NetworkIR(
+                    "",
+                    [IRVariable(:A; states = ["#a", "b"], table = [0.5, 0.5])]
+                )
+            )
             @test variable(read_network(path), :A).states == ["#a", "b"]
             # An empty name vanished from its line and shifted the names after it.
             for bad in
-                (NetworkIR("", [IRVariable(:A; states=["", "b"], table=[0.5, 0.5])]),
-                 NetworkIR("",
-                           [IRVariable(Symbol(""); states=["a", "b"],
-                                       table=[0.5, 0.5])]))
+                (
+                    NetworkIR("", [IRVariable(:A; states = ["", "b"], table = [0.5, 0.5])]),
+                    NetworkIR(
+                        "",
+                        [
+                            IRVariable(
+                                Symbol(""); states = ["a", "b"],
+                                table = [0.5, 0.5]
+                            ),
+                        ]
+                    ),
+                )
                 @test_throws ValidationError write_string(bad, UAI())
             end
             # A newline in the network name started a line of its own, read as a variable.
             # Whitespace in the name becomes one space, with the warning for renamed names.
-            @test_logs (:warn, r"whitespace-delimited") write_network(path,
-                                                                      two(:A, :B;
-                                                                          name="two\nlines"))
+            @test_logs (:warn, r"whitespace-delimited") write_network(
+                path,
+                two(
+                    :A, :B;
+                    name = "two\nlines"
+                )
+            )
             back = read_network(path)
             @test back.name == "two lines"
             @test [v.id for v in back.variables] == [:A, :B]
@@ -130,22 +158,28 @@
         asia = read_network(fix("uai/asia.uai"))
         mktempdir() do dir
             p = joinpath(dir, "asia.uai.evid")
-            write_uai_evidence(p,
-                               [Dict(:asia => "yes", :xray => "no"), Dict(:smoke => "yes")];
-                               ir=asia)
+            write_uai_evidence(
+                p,
+                [Dict(:asia => "yes", :xray => "no"), Dict(:smoke => "yes")];
+                ir = asia
+            )
             @test read(p, String) == "2\n2 0 0 6 1\n1 2 0\n"
             ev = read_uai_evidence(p)
             @test ev == [Dict(0 => 0, 6 => 1), Dict(2 => 0)]
-            ev2 = read_uai_evidence(p; ir=asia)
+            ev2 = read_uai_evidence(p; ir = asia)
             @test ev2 == [Dict(:asia => "yes", :xray => "no"), Dict(:smoke => "yes")]
             write(p, "2 1 0 2 1\n")                 # single-sample form without a count line
             @test read_uai_evidence(p) == [Dict(1 => 0, 2 => 1)]
             write(p, "1\n2 1 0\n")
             @test_throws ParseError read_uai_evidence(p)
-            @test_throws ValidationError write_uai_evidence(p, [Dict(:nope => "yes")];
-                                                            ir=asia)
-            @test_throws ValidationError write_uai_evidence(p, [Dict(:asia => "maybe")];
-                                                            ir=asia)
+            @test_throws ValidationError write_uai_evidence(
+                p, [Dict(:nope => "yes")];
+                ir = asia
+            )
+            @test_throws ValidationError write_uai_evidence(
+                p, [Dict(:asia => "maybe")];
+                ir = asia
+            )
         end
     end
 end

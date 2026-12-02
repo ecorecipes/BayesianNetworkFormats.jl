@@ -1,13 +1,17 @@
 using BayesianNetworkFormats: tokenize, DNE_TOKENS, NET_TOKENS, BIF_TOKENS
 
 @testset "tokenizer" begin
-    toks = tokenize("a = (1, 0x1f, -2.5e-3, @imposs); // comment\n/* block\n */ b = \"x\\\"y\";",
-                    DNE_TOKENS)
+    toks = tokenize(
+        "a = (1, 0x1f, -2.5e-3, @imposs); // comment\n/* block\n */ b = \"x\\\"y\";",
+        DNE_TOKENS
+    )
     kinds = [t.kind for t in toks]
     @test kinds ==
-          [:ident, :punct, :punct, :number, :punct, :number, :punct, :number, :punct,
-           :ident,
-           :punct, :punct, :ident, :punct, :string, :punct, :eof]
+        [
+        :ident, :punct, :punct, :number, :punct, :number, :punct, :number, :punct,
+        :ident,
+        :punct, :punct, :ident, :punct, :string, :punct, :eof,
+    ]
     @test toks[4].value == 1.0
     @test toks[6].value == 31.0
     @test toks[8].value == -0.0025
@@ -31,7 +35,7 @@ using BayesianNetworkFormats: tokenize, DNE_TOKENS, NET_TOKENS, BIF_TOKENS
     @test t[2].text == "x-1" && t[4].text == "2nd"
 
     e = try
-        tokenize("a = \"unterminated", DNE_TOKENS; file="f.dne")
+        tokenize("a = \"unterminated", DNE_TOKENS; file = "f.dne")
         nothing
     catch err
         err

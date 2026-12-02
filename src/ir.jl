@@ -27,8 +27,10 @@ A utility (value) node; its `parents` are the value inputs and its table has one
 parent configuration.
 """ UtilityNode
 
-const _KIND_NAMES = Dict(ChanceNode => "chance", DecisionNode => "decision",
-                         UtilityNode => "utility")
+const _KIND_NAMES = Dict(
+    ChanceNode => "chance", DecisionNode => "decision",
+    UtilityNode => "utility"
+)
 const _KIND_FROM_NAME = Dict(v => k for (k, v) in _KIND_NAMES)
 
 """
@@ -60,22 +62,26 @@ struct IRVariable
     kind::NodeKind
     states::Vector{String}
     parents::Vector{Symbol}
-    table::Union{Nothing,Array{Float64}}
+    table::Union{Nothing, Array{Float64}}
     deterministic::Bool
-    position::Union{Nothing,Tuple{Float64,Float64}}
+    position::Union{Nothing, Tuple{Float64, Float64}}
     comment::String
-    extras::Dict{Symbol,Any}
+    extras::Dict{Symbol, Any}
 end
 
-function IRVariable(id; title::AbstractString="", kind::NodeKind=ChanceNode,
-                    states=String[],
-                    parents=Symbol[], table=nothing, deterministic::Bool=false,
-                    position=nothing, comment::AbstractString="",
-                    extras=Dict{Symbol,Any}())
+function IRVariable(
+        id; title::AbstractString = "", kind::NodeKind = ChanceNode,
+        states = String[],
+        parents = Symbol[], table = nothing, deterministic::Bool = false,
+        position = nothing, comment::AbstractString = "",
+        extras = Dict{Symbol, Any}()
+    )
     t = isempty(title) ? string(id) : String(title)
-    return IRVariable(Symbol(id), t, kind, String[string(s) for s in states],
-                      Symbol[Symbol(p) for p in parents], _as_table(table), deterministic,
-                      _as_position(position), String(comment), Dict{Symbol,Any}(extras))
+    return IRVariable(
+        Symbol(id), t, kind, String[string(s) for s in states],
+        Symbol[Symbol(p) for p in parents], _as_table(table), deterministic,
+        _as_position(position), String(comment), Dict{Symbol, Any}(extras)
+    )
 end
 
 _as_table(::Nothing) = nothing
@@ -89,11 +95,15 @@ _as_position(p) = (Float64(p[1]), Float64(p[2]))
 
 Copy `v` replacing the given fields.
 """
-function _with(v::IRVariable; id=v.id, title=v.title, kind=v.kind, states=v.states,
-               parents=v.parents, table=v.table, deterministic=v.deterministic,
-               position=v.position, comment=v.comment, extras=v.extras)
-    return IRVariable(id; title, kind, states, parents, table, deterministic, position,
-                      comment, extras)
+function _with(
+        v::IRVariable; id = v.id, title = v.title, kind = v.kind, states = v.states,
+        parents = v.parents, table = v.table, deterministic = v.deterministic,
+        position = v.position, comment = v.comment, extras = v.extras
+    )
+    return IRVariable(
+        id; title, kind, states, parents, table, deterministic, position,
+        comment, extras
+    )
 end
 
 """
@@ -108,8 +118,10 @@ struct MAUNode
     parents::Vector{Symbol}
     weights::Vector{Float64}
     function MAUNode(id, parents, weights)
-        return new(Symbol(id), Symbol[Symbol(p) for p in parents],
-                   Float64[Float64(w) for w in weights])
+        return new(
+            Symbol(id), Symbol[Symbol(p) for p in parents],
+            Float64[Float64(w) for w in weights]
+        )
     end
 end
 
@@ -133,24 +145,32 @@ struct NetworkIR
     format::Symbol
     source::String
     mau::Vector{MAUNode}
-    extras::Dict{Symbol,Any}
+    extras::Dict{Symbol, Any}
 end
 
-function NetworkIR(name::AbstractString, variables::AbstractVector; format::Symbol=:ir,
-                   source::AbstractString="", mau=MAUNode[], extras=Dict{Symbol,Any}())
-    return NetworkIR(String(name), IRVariable[v for v in variables], format, String(source),
-                     MAUNode[m for m in mau], Dict{Symbol,Any}(extras))
+function NetworkIR(
+        name::AbstractString, variables::AbstractVector; format::Symbol = :ir,
+        source::AbstractString = "", mau = MAUNode[], extras = Dict{Symbol, Any}()
+    )
+    return NetworkIR(
+        String(name), IRVariable[v for v in variables], format, String(source),
+        MAUNode[m for m in mau], Dict{Symbol, Any}(extras)
+    )
 end
 
-function _with(ir::NetworkIR; name=ir.name, variables=ir.variables, format=ir.format,
-               source=ir.source, mau=ir.mau, extras=ir.extras)
+function _with(
+        ir::NetworkIR; name = ir.name, variables = ir.variables, format = ir.format,
+        source = ir.source, mau = ir.mau, extras = ir.extras
+    )
     return NetworkIR(name, variables; format, source, mau, extras)
 end
 
 function Base.show(io::IO, v::IRVariable)
-    return print(io, "IRVariable(", repr(v.id), ", ", _KIND_NAMES[v.kind], ", states=",
-                 v.states,
-                 ", parents=", v.parents, ")")
+    return print(
+        io, "IRVariable(", repr(v.id), ", ", _KIND_NAMES[v.kind], ", states=",
+        v.states,
+        ", parents=", v.parents, ")"
+    )
 end
 
 function Base.show(io::IO, ir::NetworkIR)
@@ -178,7 +198,7 @@ from_rowmajor([0.7, 0.2, 0.1, 0.15, 0.25, 0.6], (2, 3))  # 2×3, row 1 = (0.7, 0
 ```
 """
 function from_rowmajor(vals::AbstractVector, dims::Tuple)
-    n = prod(dims; init=1)
+    n = prod(dims; init = 1)
     length(vals) == n ||
         throw(ArgumentError("from_rowmajor: $(length(vals)) values do not fill dims $(dims) ($(n) entries)"))
     v = Float64[Float64(x) for x in vals]
@@ -198,7 +218,7 @@ Inverse of [`from_rowmajor`](@ref): flatten `table` with the last axis fastest.
 function to_rowmajor(table::AbstractArray)
     N = ndims(table)
     N <= 1 && return Float64[Float64(x) for x in vec(table)]
-    return vec(permutedims(table, N:-1:1))
+    return convert(Vector{Float64}, vec(permutedims(table, N:-1:1)))
 end
 
 # --- accessors -------------------------------------------------------------------------
@@ -265,8 +285,12 @@ function topological_order(ir::NetworkIR)
     children = [Int[] for _ in ids]
     for (i, v) in enumerate(ir.variables), p in v.parents
         haskey(index, p) ||
-            throw(ValidationError(v.id,
-                                  "parent $(p) of $(v.id) is not a variable of the network"))
+            throw(
+            ValidationError(
+                v.id,
+                "parent $(p) of $(v.id) is not a variable of the network"
+            )
+        )
         push!(children[index[p]], i)
         indeg[i] += 1
     end
@@ -302,11 +326,13 @@ to one within `atol`; utility tables are free of `NaN`. A non-normalised row rai
 [`ValidationError`](@ref) unless `allow_missing_tables=true` (readers allow them, since
 Netica files often carry structure without probabilities).
 """
-function validate(ir::NetworkIR; atol::Real=1e-6, renormalize::Bool=false,
-                  allow_missing_tables::Bool=false)
+function validate(
+        ir::NetworkIR; atol::Real = 1.0e-6, renormalize::Bool = false,
+        allow_missing_tables::Bool = false
+    )
     isfinite(atol) && atol >= 0 ||
         throw(ArgumentError("atol must be finite and nonnegative, got $atol"))
-    index = Dict{Symbol,IRVariable}()
+    index = Dict{Symbol, IRVariable}()
     for v in ir.variables
         haskey(index, v.id) && throw(ValidationError(v.id, "duplicate variable id $(v.id)"))
         index[v.id] = v
@@ -314,14 +340,22 @@ function validate(ir::NetworkIR; atol::Real=1e-6, renormalize::Bool=false,
     for v in ir.variables
         for p in v.parents
             haskey(index, p) ||
-                throw(ValidationError(v.id,
-                                      "parent $(p) of $(v.id) is not a variable of the network"))
+                throw(
+                ValidationError(
+                    v.id,
+                    "parent $(p) of $(v.id) is not a variable of the network"
+                )
+            )
             index[p].kind == UtilityNode &&
                 throw(ValidationError(v.id, "utility node $(p) is a parent of $(v.id)"))
         end
         length(unique(v.parents)) == length(v.parents) ||
-            throw(ValidationError(v.id,
-                                  "variable $(v.id) lists a parent twice: $(v.parents)"))
+            throw(
+            ValidationError(
+                v.id,
+                "variable $(v.id) lists a parent twice: $(v.parents)"
+            )
+        )
         if v.kind == UtilityNode
             isempty(v.states) ||
                 throw(ValidationError(v.id, "utility node $(v.id) must not have states"))
@@ -329,8 +363,12 @@ function validate(ir::NetworkIR; atol::Real=1e-6, renormalize::Bool=false,
             isempty(v.states) &&
                 throw(ValidationError(v.id, "variable $(v.id) has no states"))
             length(unique(v.states)) == length(v.states) ||
-                throw(ValidationError(v.id,
-                                      "variable $(v.id) has duplicate states: $(v.states)"))
+                throw(
+                ValidationError(
+                    v.id,
+                    "variable $(v.id) has duplicate states: $(v.states)"
+                )
+            )
         end
         v.kind == DecisionNode && v.table !== nothing &&
             throw(ValidationError(v.id, "decision node $(v.id) must not have a table"))
@@ -339,12 +377,20 @@ function validate(ir::NetworkIR; atol::Real=1e-6, renormalize::Bool=false,
     for m in ir.mau
         for p in m.parents
             haskey(index, p) && index[p].kind == UtilityNode ||
-                throw(ValidationError(m.id,
-                                      "MAU node $(m.id) references $(p), which is not a utility node"))
+                throw(
+                ValidationError(
+                    m.id,
+                    "MAU node $(m.id) references $(p), which is not a utility node"
+                )
+            )
         end
         length(m.weights) == length(m.parents) ||
-            throw(ValidationError(m.id,
-                                  "MAU node $(m.id) has $(length(m.weights)) weights for $(length(m.parents)) parents"))
+            throw(
+            ValidationError(
+                m.id,
+                "MAU node $(m.id) has $(length(m.weights)) weights for $(length(m.parents)) parents"
+            )
+        )
     end
     newvars = IRVariable[]
     changed = false
@@ -359,8 +405,12 @@ function validate(ir::NetworkIR; atol::Real=1e-6, renormalize::Bool=false,
         pdims = Tuple(nstates(index[p]) for p in v.parents)
         expected = v.kind == UtilityNode ? pdims : (pdims..., nstates(v))
         size(t) == expected ||
-            throw(ValidationError(v.id,
-                                  "table of $(v.id) has size $(size(t)); expected $(expected) for parents $(v.parents)"))
+            throw(
+            ValidationError(
+                v.id,
+                "table of $(v.id) has size $(size(t)); expected $(expected) for parents $(v.parents)"
+            )
+        )
         if v.kind == ChanceNode
             n = nstates(v)
             newt = t
@@ -368,12 +418,20 @@ function validate(ir::NetworkIR; atol::Real=1e-6, renormalize::Bool=false,
                 idx = Tuple(cfg)
                 row = view(t, idx..., :)
                 any(x -> x < 0 || !isfinite(x), row) &&
-                    throw(ValidationError(v.id,
-                                          "row $(idx) of the table of $(v.id) has negative or nonfinite entries"))
+                    throw(
+                    ValidationError(
+                        v.id,
+                        "row $(idx) of the table of $(v.id) has negative or nonfinite entries"
+                    )
+                )
                 s = sum(row)
                 isfinite(s) ||
-                    throw(ValidationError(v.id,
-                                          "row $(idx) of the table of $(v.id) has a nonfinite total"))
+                    throw(
+                    ValidationError(
+                        v.id,
+                        "row $(idx) of the table of $(v.id) has a nonfinite total"
+                    )
+                )
                 if abs(s - 1) > atol
                     (renormalize && s > 0) || throw(NotNormalizedError(v.id, idx, s))
                     newt === t && (newt = copy(t))
@@ -383,22 +441,26 @@ function validate(ir::NetworkIR; atol::Real=1e-6, renormalize::Bool=false,
                     changed = true
                 end
             end
-            push!(newvars, newt === t ? v : _with(v; table=newt))
+            push!(newvars, newt === t ? v : _with(v; table = newt))
         else
             k = findfirst(isnan, t)
             k === nothing ||
-                throw(ValidationError(v.id,
-                                      "entry $(Tuple(k)) of the table of $(v.id) is NaN"))
+                throw(
+                ValidationError(
+                    v.id,
+                    "entry $(Tuple(k)) of the table of $(v.id) is NaN"
+                )
+            )
             push!(newvars, v)
         end
     end
-    return changed ? _with(ir; variables=newvars) : ir
+    return changed ? _with(ir; variables = newvars) : ir
 end
 
 # --- comparison ------------------------------------------------------------------------
 
-_canon(x::AbstractDict) = Dict{String,Any}(string(k) => _canon(v) for (k, v) in x)
-_canon(x::Union{AbstractVector,Tuple}) = Any[_canon(v) for v in x]
+_canon(x::AbstractDict) = Dict{String, Any}(string(k) => _canon(v) for (k, v) in x)
+_canon(x::Union{AbstractVector, Tuple}) = Any[_canon(v) for v in x]
 _canon(x::Symbol) = string(x)
 _canon(x) = x
 
@@ -416,11 +478,13 @@ switch individual comparisons off (`deterministic=false` ignores the determinist
 which BIF, DSC, UAI and HUGIN cannot record); `order=false` matches variables by id instead
 of position; `atol` is the tolerance for table entries, utilities, MAU weights and positions.
 """
-function differences(a::NetworkIR, b::NetworkIR; atol::Real=0.0, name::Bool=true,
-                     titles::Bool=true, comments::Bool=true, positions::Bool=true,
-                     extras::Bool=true, mau::Bool=true, deterministic::Bool=true,
-                     order::Bool=true,
-                     format::Bool=false, source::Bool=false)
+function differences(
+        a::NetworkIR, b::NetworkIR; atol::Real = 0.0, name::Bool = true,
+        titles::Bool = true, comments::Bool = true, positions::Bool = true,
+        extras::Bool = true, mau::Bool = true, deterministic::Bool = true,
+        order::Bool = true,
+        format::Bool = false, source::Bool = false
+    )
     out = String[]
     name && a.name != b.name && push!(out, "name: $(repr(a.name)) vs $(repr(b.name))")
     format && a.format != b.format && push!(out, "format: $(a.format) vs $(b.format)")
@@ -437,8 +501,10 @@ function differences(a::NetworkIR, b::NetworkIR; atol::Real=0.0, name::Bool=true
     for va in a.variables
         haskey(bindex, va.id) || continue
         vb = bindex[va.id]
-        _variable_differences!(out, va, vb; atol, titles, comments, positions, extras,
-                               deterministic)
+        _variable_differences!(
+            out, va, vb; atol, titles, comments, positions, extras,
+            deterministic
+        )
     end
     if mau
         if length(a.mau) != length(b.mau)
@@ -448,8 +514,10 @@ function differences(a::NetworkIR, b::NetworkIR; atol::Real=0.0, name::Bool=true
                 ma.id == mb.id || push!(out, "mau id: $(ma.id) vs $(mb.id)")
                 ma.parents == mb.parents ||
                     push!(out, "mau $(ma.id) parents: $(ma.parents) vs $(mb.parents)")
-                (length(ma.weights) == length(mb.weights) &&
-                 all(_approx(x, y, atol) for (x, y) in zip(ma.weights, mb.weights))) ||
+                (
+                    length(ma.weights) == length(mb.weights) &&
+                        all(_approx(x, y, atol) for (x, y) in zip(ma.weights, mb.weights))
+                ) ||
                     push!(out, "mau $(ma.id) weights: $(ma.weights) vs $(mb.weights)")
             end
         end
@@ -459,8 +527,10 @@ function differences(a::NetworkIR, b::NetworkIR; atol::Real=0.0, name::Bool=true
     return out
 end
 
-function _variable_differences!(out, va::IRVariable, vb::IRVariable; atol, titles, comments,
-                                positions, extras, deterministic=true)
+function _variable_differences!(
+        out, va::IRVariable, vb::IRVariable; atol, titles, comments,
+        positions, extras, deterministic = true
+    )
     id = va.id
     va.kind != vb.kind && push!(out, "$(id) kind: $(va.kind) vs $(vb.kind)")
     va.states != vb.states && push!(out, "$(id) states: $(va.states) vs $(vb.states)")
@@ -469,16 +539,20 @@ function _variable_differences!(out, va::IRVariable, vb::IRVariable; atol, title
         push!(out, "$(id) deterministic: $(va.deterministic) vs $(vb.deterministic)")
     ta, tb = va.table, vb.table
     if (ta === nothing) != (tb === nothing)
-        push!(out,
-              "$(id) table: $(ta === nothing ? "missing" : "present") vs $(tb === nothing ? "missing" : "present")")
-    elseif ta !== nothing
+        push!(
+            out,
+            "$(id) table: $(ta === nothing ? "missing" : "present") vs $(tb === nothing ? "missing" : "present")"
+        )
+    elseif ta !== nothing && tb !== nothing
         if size(ta) != size(tb)
             push!(out, "$(id) table size: $(size(ta)) vs $(size(tb))")
         else
             bad = findfirst(i -> !_approx(ta[i], tb[i], atol), eachindex(ta))
             bad === nothing ||
-                push!(out,
-                      "$(id) table entry $(Tuple(CartesianIndices(ta)[bad])): $(ta[bad]) vs $(tb[bad])")
+                push!(
+                out,
+                "$(id) table entry $(Tuple(CartesianIndices(ta)[bad])): $(ta[bad]) vs $(tb[bad])"
+            )
         end
     end
     titles && va.title != vb.title &&
@@ -489,8 +563,8 @@ function _variable_differences!(out, va::IRVariable, vb::IRVariable; atol, title
         pa, pb = va.position, vb.position
         if (pa === nothing) != (pb === nothing)
             push!(out, "$(id) position: $(pa) vs $(pb)")
-        elseif pa !== nothing &&
-               !(_approx(pa[1], pb[1], atol) && _approx(pa[2], pb[2], atol))
+        elseif pa !== nothing && pb !== nothing &&
+                !(_approx(pa[1], pb[1], atol) && _approx(pa[2], pb[2], atol))
             push!(out, "$(id) position: $(pa) vs $(pb)")
         end
     end
@@ -508,9 +582,13 @@ comparisons, for example `isequivalent(bif, net; name=false, positions=false)`.
 isequivalent(a::NetworkIR, b::NetworkIR; kwargs...) = isempty(differences(a, b; kwargs...))
 
 function Base.:(==)(a::IRVariable, b::IRVariable)
-    return isempty(_variable_differences!(String[], a, b; atol=0.0, titles=true,
-                                          comments=true,
-                                          positions=true, extras=true)) && a.id == b.id
+    return isempty(
+        _variable_differences!(
+            String[], a, b; atol = 0.0, titles = true,
+            comments = true,
+            positions = true, extras = true
+        )
+    ) && a.id == b.id
 end
 function Base.hash(v::IRVariable, h::UInt)
     return hash(v.id, hash(v.kind, hash(v.states, hash(v.parents, h))))
@@ -554,8 +632,12 @@ must give `[0.4360, 0.5640]`, the published marginal of the *asia* network
 """
 function joint_distribution(ir::NetworkIR)
     has_decisions(ir) &&
-        throw(ValidationError(:network,
-                              "joint_distribution requires a network without decision nodes"))
+        throw(
+        ValidationError(
+            :network,
+            "joint_distribution requires a network without decision nodes"
+        )
+    )
     vars = chance_nodes(ir)
     ids = [v.id for v in vars]
     pos = Dict(id => i for (i, id) in enumerate(ids))
@@ -595,5 +677,5 @@ function marginal(jd::JointDistribution, id)
     i = findfirst(==(s), jd.variables)
     i === nothing && throw(KeyError(s))
     others = Tuple(j for j in 1:ndims(jd.table) if j != i)
-    return vec(sum(jd.table; dims=others))
+    return vec(sum(jd.table; dims = others))
 end

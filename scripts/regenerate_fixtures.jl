@@ -29,7 +29,7 @@ habitat = habitat_reference_ir()
 for ext in ("dne", "xdsl", "net", "bif", "dsc", "uai")
     emit(habitat, joinpath(ext, "habitat_reference.$ext"))
 end
-emit(habitat, joinpath("dne", "habitat_reference_flat.dne"); nested=false)
+emit(habitat, joinpath("dne", "habitat_reference_flat.dne"); nested = false)
 
 grazing = grazing_reference_ir()
 for ext in ("dne", "xdsl", "net")
@@ -42,16 +42,16 @@ for ext in ("dne", "xdsl", "net")
 end
 
 asia = read_network(joinpath(FIX, "bif", "asia.bif"))
-emit(BayesianNetworkFormats._with(asia; name="asia"), joinpath("uai", "asia.uai"))
+emit(BayesianNetworkFormats._with(asia; name = "asia"), joinpath("uai", "asia.uai"))
 
 # golden IR for every fixture
 for dir in ("dne", "xdsl", "net", "bif", "dsc", "uai"),
-    f in sort(readdir(joinpath(FIX, dir)))
+        f in sort(readdir(joinpath(FIX, dir)))
 
     endswith(f, ".names") && continue
     path = joinpath(FIX, dir, f)
-    ir = read_network(path; strict=false)
-    ir = BayesianNetworkFormats._with(ir; source=f)
+    ir = read_network(path; strict = false)
+    ir = BayesianNetworkFormats._with(ir; source = f)
     stem = replace(f, r"\.[^.]+$" => "")
     out = joinpath(FIX, "golden", "$(dir)_$(stem).bnir.json")
     write_ir_json(out, ir)

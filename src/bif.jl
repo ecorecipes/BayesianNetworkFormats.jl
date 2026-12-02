@@ -18,7 +18,8 @@ function _bif_name(ts::TokenStream)
     (t.kind == :ident || t.kind == :string || t.kind == :number) ||
         parse_error(ts, t, "expected a name, got $(_describe(t))")
     next!(ts)
-    return t.kind == :number ? _fmt_coord(t.value) : t.text
+    val = t.value
+    return (t.kind == :number && val !== nothing) ? _fmt_coord(val) : t.text
 end
 
 function _bif_property(ts::TokenStream)
@@ -64,20 +65,22 @@ A variable with more than `max_states` states, or a table with more than
 `max_table_cells` cells, raises [`ParseError`](@ref) before anything is allocated. A
 `default` row fills a whole table, so a short file can declare a table of any size.
 """
-function read_bif(io::IO; file::AbstractString="<string>", strict::Bool=true,
-                  atol::Real=1e-6,
-                  renormalize::Bool=false, max_states::Integer=DEFAULT_MAX_STATES,
-                  max_table_cells::Integer=DEFAULT_MAX_TABLE_CELLS)
+function read_bif(
+        io::IO; file::AbstractString = "<string>", strict::Bool = true,
+        atol::Real = 1.0e-6,
+        renormalize::Bool = false, max_states::Integer = DEFAULT_MAX_STATES,
+        max_table_cells::Integer = DEFAULT_MAX_TABLE_CELLS
+    )
     _check_limits(max_states, max_table_cells)
     ts = TokenStream(read(io, String), BIF_TOKENS; file)
     name = ""
     netprops = String[]
     order = Symbol[]
-    states_of = Dict{Symbol,Vector{String}}()
-    props_of = Dict{Symbol,Vector{String}}()
-    positions = Dict{Symbol,Tuple{Float64,Float64}}()
-    parents_of = Dict{Symbol,Vector{Symbol}}()
-    tables = Dict{Symbol,Array{Float64}}()
+    states_of = Dict{Symbol, Vector{String}}()
+    props_of = Dict{Symbol, Vector{String}}()
+    positions = Dict{Symbol, Tuple{Float64, Float64}}()
+    parents_of = Dict{Symbol, Vector{Symbol}}()
+    tables = Dict{Symbol, Array{Float64}}()
     while peek(ts).kind != :eof
         t = expect!(ts, :ident)
         if t.text == "network"
@@ -102,8 +105,10 @@ function read_bif(io::IO; file::AbstractString="<string>", strict::Bool=true,
                     expect!(ts, :ident, "discrete")
                     expect!(ts, :punct, "[")
                     nt = peek(ts)
-                    n = _check_states(expect_int!(ts), "variable $(id)", ts.file,
-                                      max_states; line=nt.line, column=nt.column)
+                    n = _check_states(
+                        expect_int!(ts), "variable $(id)", ts.file,
+                        max_states; line = nt.line, column = nt.column
+                    )
                     expect!(ts, :punct, "]")
                     expect!(ts, :punct, "{")
                     while !_is(peek(ts), :punct, "}")
@@ -113,17 +118,23 @@ function read_bif(io::IO; file::AbstractString="<string>", strict::Bool=true,
                     next!(ts)
                     accept!(ts, :punct, ";")
                     length(states) == n ||
-                        parse_error(ts, a,
-                                    "variable $(id) declares $(n) states but lists $(length(states))")
+                        parse_error(
+                        ts, a,
+                        "variable $(id) declares $(n) states but lists $(length(states))"
+                    )
                 elseif _is(a, :ident, "property")
                     p = _bif_property(ts)
                     m = match(_POSITION_RE, p)
                     if m !== nothing
-                        x = tryparse(Float64, m.captures[1])
-                        y = tryparse(Float64, m.captures[2])
-                        (x === nothing || y === nothing) &&
-                            parse_error(ts, a,
-                                        "position of variable $(id) is not a pair of numbers: $(repr(m.match))")
+                        c1, c2 = m.captures[1], m.captures[2]
+                        x = c1 === nothing ? nothing : tryparse(Float64, c1)
+                        y = c2 === nothing ? nothing : tryparse(Float64, c2)
+                        if x === nothing || y === nothing
+                            parse_error(
+                                ts, a,
+                                "position of variable $(id) is not a pair of numbers: $(repr(m.match))"
+                            )
+                        end
                         positions[id] = (x, y)
                     else
                         push!(props, p)
@@ -158,8 +169,10 @@ function read_bif(io::IO; file::AbstractString="<string>", strict::Bool=true,
             parents_of[id] = parents
             n = length(states_of[id])
             pdims = Tuple(length(states_of[p]) for p in parents)
-            total = _table_length((pdims..., n), "the table of $(id)", ts.file;
-                                  max_table_cells, line=t.line, column=t.column)
+            total = _table_length(
+                (pdims..., n), "the table of $(id)", ts.file;
+                max_table_cells, line = t.line, column = t.column
+            )
             table = fill(NaN, pdims..., n)
             expect!(ts, :punct, "{")
             while !_is(peek(ts), :punct, "}")
@@ -169,16 +182,20 @@ function read_bif(io::IO; file::AbstractString="<string>", strict::Bool=true,
                     vals = _bif_numbers(ts)
                     dims = (n, pdims...)
                     length(vals) == total ||
-                        parse_error(ts, a,
-                                    "table of $(id) has $(length(vals)) entries; expected $(total) for parents $(parents) and $(n) states")
+                        parse_error(
+                        ts, a,
+                        "table of $(id) has $(length(vals)) entries; expected $(total) for parents $(parents) and $(n) states"
+                    )
                     A = from_rowmajor(vals, dims)              # (child, parents...)
                     table = isempty(pdims) ? A :
-                            permutedims(A, (2:(length(pdims) + 1)..., 1))
+                        permutedims(A, (2:(length(pdims) + 1)..., 1))
                 elseif _is(a, :ident, "default")
                     next!(ts)
                     vals = _bif_numbers(ts)
-                    length(vals) == n || parse_error(ts, a,
-                                                     "default row of $(id) has $(length(vals)) entries; expected $(n)")
+                    length(vals) == n || parse_error(
+                        ts, a,
+                        "default row of $(id) has $(length(vals)) entries; expected $(n)"
+                    )
                     for cfg in CartesianIndices(pdims), k in 1:n
                         isnan(table[Tuple(cfg)..., k]) &&
                             (table[Tuple(cfg)..., k] = vals[k])
@@ -194,28 +211,40 @@ function read_bif(io::IO; file::AbstractString="<string>", strict::Bool=true,
                     end
                     next!(ts)
                     length(names) == length(parents) ||
-                        parse_error(ts, a,
-                                    "row $(names) of $(id) has $(length(names)) parent states; expected $(length(parents))")
+                        parse_error(
+                        ts, a,
+                        "row $(names) of $(id) has $(length(names)) parent states; expected $(length(parents))"
+                    )
                     idx = ntuple(length(parents)) do j
                         k = findfirst(==(names[j]), states_of[parents[j]])
-                        k === nothing && parse_error(ts, a,
-                                                     "$(repr(names[j])) is not a state of $(parents[j]) (row of $(id))")
+                        k === nothing && parse_error(
+                            ts, a,
+                            "$(repr(names[j])) is not a state of $(parents[j]) (row of $(id))"
+                        )
                         return k
                     end
                     vals = _bif_numbers(ts)
-                    length(vals) == n || parse_error(ts, a,
-                                                     "row $(names) of $(id) has $(length(vals)) entries; expected $(n)")
+                    length(vals) == n || parse_error(
+                        ts, a,
+                        "row $(names) of $(id) has $(length(vals)) entries; expected $(n)"
+                    )
                     table[idx..., :] .= vals
                 else
-                    parse_error(ts, a,
-                                "unexpected $(_describe(a)) in probability block of $(id)")
+                    parse_error(
+                        ts, a,
+                        "unexpected $(_describe(a)) in probability block of $(id)"
+                    )
                 end
             end
             next!(ts)
             bad = findfirst(isnan, table)
             bad === nothing ||
-                throw(ParseError("probability block of $(id) has no row for parent configuration $(Tuple(CartesianIndices(table)[bad])[1:(end - 1)])";
-                                 file, line=t.line, column=t.column))
+                throw(
+                ParseError(
+                    "probability block of $(id) has no row for parent configuration $(Tuple(CartesianIndices(table)[bad])[1:(end - 1)])";
+                    file, line = t.line, column = t.column
+                )
+            )
             tables[id] = table
         else
             parse_error(ts, t, "unexpected $(_describe(t)) at top level")
@@ -223,14 +252,18 @@ function read_bif(io::IO; file::AbstractString="<string>", strict::Bool=true,
     end
     vars = IRVariable[]
     for id in order
-        extras = Dict{Symbol,Any}()
+        extras = Dict{Symbol, Any}()
         isempty(props_of[id]) || (extras[:properties] = props_of[id])
-        push!(vars,
-              IRVariable(id; states=states_of[id], parents=get(parents_of, id, Symbol[]),
-                         table=get(tables, id, nothing),
-                         position=get(positions, id, nothing), extras))
+        push!(
+            vars,
+            IRVariable(
+                id; states = states_of[id], parents = get(parents_of, id, Symbol[]),
+                table = get(tables, id, nothing),
+                position = get(positions, id, nothing), extras
+            )
+        )
     end
-    extras = Dict{Symbol,Any}()
+    extras = Dict{Symbol, Any}()
     isempty(netprops) || (extras[:properties] = netprops)
     return _finish_read(name, vars, BIF(), file; extras, atol, renormalize)
 end
@@ -241,7 +274,7 @@ const _SIMPLE_NAME_RE = r"^[A-Za-z_][A-Za-z0-9_\-.]*$"
 
 function _bif_quote(s::AbstractString)
     return occursin(_SIMPLE_NAME_RE, s) ? String(s) :
-           "\"" * replace(String(s), "\\" => "\\\\", "\"" => "\\\"") * "\""
+        "\"" * replace(String(s), "\\" => "\\\\", "\"" => "\\\"") * "\""
 end
 _bif_quote(s::Symbol) = _bif_quote(String(s))
 
@@ -262,11 +295,15 @@ function write_bif(io::IO, ir::NetworkIR)
     println(io, "}")
     for v in ir.variables
         println(io, "variable ", _bif_quote(v.id), " {")
-        println(io, "  type discrete [ ", nstates(v), " ] { ",
-                join(_bif_quote.(v.states), ", "), " };")
+        println(
+            io, "  type discrete [ ", nstates(v), " ] { ",
+            join(_bif_quote.(v.states), ", "), " };"
+        )
         v.position === nothing ||
-            println(io, "  property position = (", _fmt_coord(v.position[1]), ", ",
-                    _fmt_coord(v.position[2]), ") ;")
+            println(
+            io, "  property position = (", _fmt_coord(v.position[1]), ", ",
+            _fmt_coord(v.position[2]), ") ;"
+        )
         for p in get(v.extras, :properties, String[])
             println(io, "  property ", p, ";")
         end
@@ -283,10 +320,14 @@ function write_bif(io::IO, ir::NetworkIR)
         else
             for cfg in CartesianIndices(pdims)      # first parent fastest, as bnlearn writes
                 idx = Tuple(cfg)
-                names = [_bif_quote(index[v.parents[j]].states[idx[j]])
-                         for j in eachindex(idx)]
-                println(io, "  (", join(names, ", "), ") ",
-                        join(_fmt.(table[idx..., :]), ", "), ";")
+                names = [
+                    _bif_quote(index[v.parents[j]].states[idx[j]])
+                        for j in eachindex(idx)
+                ]
+                println(
+                    io, "  (", join(names, ", "), ") ",
+                    join(_fmt.(table[idx..., :]), ", "), ";"
+                )
             end
         end
         println(io, "}")

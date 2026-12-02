@@ -3,9 +3,9 @@
         ir = read_network(fix("dne/habitat_reference.dne"))
         @test ir.format == :dne
         @test isequivalent(ir, golden("dne_habitat_reference.bnir.json"))
-        @test isequivalent(ir, habitat_reference_ir(); extras=false)
+        @test isequivalent(ir, habitat_reference_ir(); extras = false)
         @test ir.extras[:comment] ==
-              "SPEC section 45 reference ecological Bayesian network."
+            "SPEC section 45 reference ecological Bayesian network."
         flat = read_network(fix("dne/habitat_reference_flat.dne"))
         @test isequivalent(flat, ir)
         @test isequivalent(flat, golden("dne_habitat_reference_flat.bnir.json"))
@@ -32,7 +32,7 @@
         @test ir.extras[:skipped][1]["id"] == "TITLE1"
         @test ir.extras[:skipped][1]["type"] == "CONSTANT"
         rt = roundtrip(ir, NeticaDNE())
-        @test isequivalent(rt, ir; extras=false)
+        @test isequivalent(rt, ir; extras = false)
         @test variable(rt, :C).deterministic
         @test occursin("functable", write_string(ir, NeticaDNE()))
     end
@@ -44,13 +44,15 @@
         @test t.states == ["< 10", "10 to 20", ">= 20"]
         @test t.extras[:levels] == [-Inf, 10.0, 20.0, Inf]
         @test t.comment ==
-              "A continuous node discretised\ninto three intervals with a \"quoted\" word."
+            "A continuous node discretised\ninto three intervals with a \"quoted\" word."
         @test t.position == (120.0, 60.0)
         @test variable(ir, :Activity).table[3, :] == [0.1, 0.9]
         rt = roundtrip(ir, NeticaDNE())
         @test isequivalent(rt, ir)
-        @test occursin("levels = (-INFINITY, 10, 20, INFINITY)",
-                       write_string(ir, NeticaDNE()))
+        @test occursin(
+            "levels = (-INFINITY, 10, 20, INFINITY)",
+            write_string(ir, NeticaDNE())
+        )
     end
 
     @testset "continuous node with both states and levels" begin
@@ -67,13 +69,13 @@
         @test occursin("levels = (0, 50, 150, INFINITY);", out)
         rt = roundtrip(ir, NeticaDNE())
         @test variable(rt, :Rainfall).states == ["Dry", "Normal", "Wet"]
-        @test isempty(differences(rt, ir; source=false))
+        @test isempty(differences(rt, ir; source = false))
         # a continuous node whose states are the derived interval labels still writes
         # `levels` alone
         lv = read_network(fix("dne/levels_continuous.dne"))
         text = write_string(lv, NeticaDNE())
         @test !occursin("states = (_lt_10", text)
-        @test isequivalent(parse_string(text, NeticaDNE()), lv; extras=false)
+        @test isequivalent(parse_string(text, NeticaDNE()), lv; extras = false)
     end
 
     @testset "CONSTANT parent" begin
@@ -105,18 +107,18 @@
         @test e isa UnsupportedNodeError
         @test e.id == "K" && e.nodetype == "CONSTANT" && e.format == :dne
         @test occursin("parent of A", sprint(showerror, e))
-        ir = parse_string(src, NeticaDNE(); strict=false)
+        ir = parse_string(src, NeticaDNE(); strict = false)
         @test isempty(ir.variables)
         skipped = ir.extras[:skipped]
         @test skipped[1]["id"] == "K" && skipped[1]["type"] == "CONSTANT"
         @test skipped[2]["id"] == "A" &&
-              skipped[2]["reason"] == "parent K is a CONSTANT node"
+            skipped[2]["reason"] == "parent K is a CONSTANT node"
         # a parent that really is absent still raises ParseError
         absent = "bnet x { node A { kind = NATURE; states = (a, b); parents = (Z); probs = ((0.5, 0.5)); }; };"
         @test_throws ParseError parse_string(absent, NeticaDNE())
-        lenient = parse_string(absent, NeticaDNE(); strict=false)
+        lenient = parse_string(absent, NeticaDNE(); strict = false)
         @test lenient.extras[:skipped][1]["reason"] ==
-              "parent Z is not a node of the network"
+            "parent Z is not a node of the network"
     end
 
     @testset "numeric state names and numeric functable entries" begin
@@ -152,8 +154,10 @@
         @test f.table[3, :] == [0.0, 0.0, 1.0]
         @test marginal(ir, :Flow) ≈ [0.2, 0.3, 0.5]
         # a value outside every interval is an error
-        @test_throws ParseError parse_string(replace(flow, "(5, 15, 25)" => "(5, 15, -1)"),
-                                             NeticaDNE())
+        @test_throws ParseError parse_string(
+            replace(flow, "(5, 15, 25)" => "(5, 15, -1)"),
+            NeticaDNE()
+        )
     end
 
     @testset "influence diagrams" begin
@@ -167,7 +171,7 @@
         @test d.kind == DecisionNode && d.parents == [:Forecast] && d.table === nothing
         gr = read_network(fix("dne/grazing_reference_id.dne"))
         @test isequivalent(gr, golden("dne_grazing_reference_id.bnir.json"))
-        @test isequivalent(gr, grazing_reference_ir(); mau=false, extras=false)
+        @test isequivalent(gr, grazing_reference_ir(); mau = false, extras = false)
         @test isempty(gr.mau)
         @test variable(gr, :Climate).title == "Climate"        # titles default to the id
         @test variable(gr, :ManagementCost).table == [-40.0, -15.0, 0.0]
@@ -177,7 +181,7 @@
         ir = read_network(fix("dne/state_index_literals.dne"))
         @test isequivalent(ir, golden("dne_state_index_literals.bnir.json"))
         @test [v.id for v in ir.variables] ==
-              [:Season, :Year, :SeasonCode, :Rainfall, :Growth, :Plant, :Reward]
+            [:Season, :Year, :SeasonCode, :Rainfall, :Growth, :Plant, :Reward]
         season = variable(ir, :Season)
         @test season.states == ["spring", "summer", "autumn"]
         @test season.extras[:state_values] == [0.0, 1.0, 2.0]     # discrete levels
@@ -225,19 +229,25 @@
         @test variable(rt, :Year).extras[:evidence] == "Year_5"
         @test variable(rt, :Plant).extras[:evidence] == "Plant_trees"
         # Out-of-range and misplaced literals are reported.
-        bad = replace(read(fix("dne/state_index_literals.dne"), String),
-                      "evidence = #1;\n\tbelief" => "evidence = #3;\n\tbelief")
+        bad = replace(
+            read(fix("dne/state_index_literals.dne"), String),
+            "evidence = #1;\n\tbelief" => "evidence = #3;\n\tbelief"
+        )
         e = try
             parse_string(bad, NeticaDNE())
         catch err
             err
         end
         @test e isa ParseError && occursin("#3", e.message) && occursin("Season", e.message)
-        bad = replace(read(fix("dne/state_index_literals.dne"), String),
-                      "functable = (0, -10, 50, 40)" => "functable = (0, #1, 50, 40)")
+        bad = replace(
+            read(fix("dne/state_index_literals.dne"), String),
+            "functable = (0, -10, 50, 40)" => "functable = (0, #1, 50, 40)"
+        )
         @test_throws ParseError parse_string(bad, NeticaDNE())
-        bad = replace(read(fix("dne/state_index_literals.dne"), String),
-                      "levels = (0, 1, 2);\n\tkind = NATURE;\n\tparents = ();" => "levels = (0, 1);\n\tkind = NATURE;\n\tparents = ();")
+        bad = replace(
+            read(fix("dne/state_index_literals.dne"), String),
+            "levels = (0, 1, 2);\n\tkind = NATURE;\n\tparents = ();" => "levels = (0, 1);\n\tkind = NATURE;\n\tparents = ();"
+        )
         @test_throws ParseError parse_string(bad, NeticaDNE())
     end
 
@@ -274,31 +284,43 @@
         # `()` is still the empty list, and a trailing comma is not an entry.
         src = read(fix("dne/empty_list_entries.dne"), String)
         @test isempty(variable(ir, :Weather).parents)
-        @test variable(parse_string(replace(src,
-                                            "states = (sunny, rainy);" => "states = (sunny, rainy, );"),
-                                    NeticaDNE()),
-                       :Weather).states == ["sunny", "rainy"]
+        @test variable(
+            parse_string(
+                replace(
+                    src,
+                    "states = (sunny, rainy);" => "states = (sunny, rainy, );"
+                ),
+                NeticaDNE()
+            ),
+            :Weather
+        ).states == ["sunny", "rainy"]
         # Constructs an empty entry cannot stand for are named, not guessed.
-        bad = replace(src,
-                      "states = (increased, same_as_now, decreased);" => "states = (increased, , decreased);")
+        bad = replace(
+            src,
+            "states = (increased, same_as_now, decreased);" => "states = (increased, , decreased);"
+        )
         e = try
             parse_string(bad, NeticaDNE())
         catch err
             err
         end
         @test e isa UnsupportedNodeError && e.nodetype == "state with no name" &&
-              occursin("Trend", e.message)
-        @test parse_string(bad, NeticaDNE(); strict=false).extras[:skipped][1]["reason"] ==
-              "empty entry in states"
+            occursin("Trend", e.message)
+        @test parse_string(bad, NeticaDNE(); strict = false).extras[:skipped][1]["reason"] ==
+            "empty entry in states"
         e = try
-            parse_string(replace(src,
-                                 "parents = (Season, Weather);" => "parents = (, Weather);"),
-                         NeticaDNE())
+            parse_string(
+                replace(
+                    src,
+                    "parents = (Season, Weather);" => "parents = (, Weather);"
+                ),
+                NeticaDNE()
+            )
         catch err
             err
         end
         @test e isa UnsupportedNodeError && e.nodetype == "parent slot with no node" &&
-              occursin("Growth", e.message)
+            occursin("Growth", e.message)
         bad = replace(src, "inputs = (, Weather);" => "inputs = (, Weather, Season);")
         e = try
             parse_string(bad, NeticaDNE())
@@ -309,10 +331,16 @@
     end
 
     @testset "BNMA decision networks (EcologicalBayesianNetworks models)" begin
-        models = normpath(joinpath(@__DIR__, "..", "..", "EcologicalBayesianNetworks.jl",
-                                   "models"))
-        files = [("song_sparrow_bdn", "SongSparrowBDN_v250804.dne", 12, 15, 7),
-                 ("brown_trout_bdn", "BrownTroutBDN_v250804.dne", 9, 13, 6)]
+        models = normpath(
+            joinpath(
+                @__DIR__, "..", "..", "EcologicalBayesianNetworks.jl",
+                "models"
+            )
+        )
+        files = [
+            ("song_sparrow_bdn", "SongSparrowBDN_v250804.dne", 12, 15, 7),
+            ("brown_trout_bdn", "BrownTroutBDN_v250804.dne", 9, 13, 6),
+        ]
         for (dir, name, nnodes, narcs, nskipped) in files
             path = joinpath(models, dir, name)
             if !isfile(path)
@@ -327,7 +355,7 @@
             @test all(d["type"] == "CONSTANT" for d in ir.extras[:skipped])
             # Finding nodes (evidence without probs) have no table.
             @test_throws ValidationError validate(ir)
-            @test validate(ir; allow_missing_tables=true) === ir
+            @test validate(ir; allow_missing_tables = true) === ir
             @test any(haskey(v.extras, :evidence) for v in ir.variables)
             @test any(v.kind == DecisionNode for v in ir.variables)
         end
@@ -335,7 +363,7 @@
             ir = read_network(joinpath(models, files[1][1], files[1][2]))
             t = variable(ir, :Time)
             @test t.states ==
-                  ["Year 1", "Year 5", "Year 10", "Year 15", "Year 20", "Year 30"]
+                ["Year 1", "Year 5", "Year 10", "Year 15", "Year 20", "Year 30"]
             @test t.extras[:state_values] == [1.0, 5.0, 10.0, 15.0, 20.0, 30.0]
             @test t.extras[:evidence] == "Year 5"
             @test size(variable(ir, :RiparianHabitatQuality).table) == (4, 2, 6, 3)
@@ -401,7 +429,7 @@
         @test variable(ir, :Dec1).kind == DecisionNode
         @test variable(ir, :Unnamed).states == ["s0", "s1", "s2"]
         @test_throws ValidationError validate(ir)                # missing tables
-        @test validate(ir; allow_missing_tables=true) === ir
+        @test validate(ir; allow_missing_tables = true) === ir
         out = write_string(ir, NeticaDNE())
         @test occursin("node P1 {", out) && !occursin("probs", out)
     end

@@ -115,7 +115,7 @@ julia scripts/sync_vignettes.jl [--check]                         # copy vignett
 
 ## Style
 
-JuliaFormatter `yas`; docstrings on every exported name, which `test/test_docstrings.jl` enforces; the docs
+Runic.jl formatting; docstrings on every exported name, which `test/test_docstrings.jl` enforces; the docs
 build is strict (no `warnonly`; `checkdocs=:exports`, because the API page leaves private docstrings out), so
 an exported docstring left out of the manual or a broken `@ref` fails it; typed exceptions with variable names
 in the message, following ADR 0013: they live in `src/errors.jl` and subtype the nearest root

@@ -15,8 +15,8 @@ function _json_value(io::IO, x, indent::Int)
     elseif x isa Integer
         print(io, x)
     elseif x isa AbstractFloat
-        JSON3.write(io, Float64(x); allow_inf=true)
-    elseif x isa Union{AbstractString,Symbol}
+        JSON3.write(io, Float64(x); allow_inf = true)
+    elseif x isa Union{AbstractString, Symbol}
         JSON3.write(io, string(x))
     elseif x isa NamedTuple
         _json_object(io, [string(k) => v for (k, v) in pairs(x)], indent)
@@ -24,10 +24,10 @@ function _json_value(io::IO, x, indent::Int)
         ks = sort!([string(k) for k in keys(x)])
         lookup = Dict(string(k) => v for (k, v) in x)
         _json_object(io, [k => lookup[k] for k in ks], indent)
-    elseif x isa Union{AbstractVector,Tuple}
+    elseif x isa Union{AbstractVector, Tuple}
         if isempty(x)
             print(io, "[]")
-        elseif all(v -> v isa Union{Number,AbstractString,Symbol,Nothing,Bool}, x)
+        elseif all(v -> v isa Union{Number, AbstractString, Symbol, Nothing, Bool}, x)
             print(io, "[")
             for (i, v) in enumerate(x)
                 i > 1 && print(io, ", ")
@@ -68,15 +68,17 @@ function _json_object(io::IO, kvs, indent::Int)
 end
 
 _table_json(::Nothing) = nothing
-_table_json(t::Array{Float64}) = (dims=collect(size(t)), values=vec(t))
+_table_json(t::Array{Float64}) = (dims = collect(size(t)), values = vec(t))
 
 function _variable_json(v::IRVariable)
-    return (id=v.id, title=v.title, kind=_KIND_NAMES[v.kind], states=v.states,
-            parents=v.parents,
-            deterministic=v.deterministic, table=_table_json(v.table),
-            position=v.position === nothing ? nothing : collect(v.position),
-            comment=v.comment,
-            extras=v.extras)
+    return (
+        id = v.id, title = v.title, kind = _KIND_NAMES[v.kind], states = v.states,
+        parents = v.parents,
+        deterministic = v.deterministic, table = _table_json(v.table),
+        position = v.position === nothing ? nothing : collect(v.position),
+        comment = v.comment,
+        extras = v.extras,
+    )
 end
 
 """
@@ -90,10 +92,12 @@ temporary file in the same directory, renamed over `path`), so a failure leaves 
 file as it was.
 """
 function write_ir_json(io::IO, ir::NetworkIR)
-    doc = (format="bnir", version=_BNIR_VERSION, name=ir.name, source_format=ir.format,
-           source=ir.source, variables=[_variable_json(v) for v in ir.variables],
-           mau=[(id=m.id, parents=m.parents, weights=m.weights) for m in ir.mau],
-           extras=ir.extras)
+    doc = (
+        format = "bnir", version = _BNIR_VERSION, name = ir.name, source_format = ir.format,
+        source = ir.source, variables = [_variable_json(v) for v in ir.variables],
+        mau = [(id = m.id, parents = m.parents, weights = m.weights) for m in ir.mau],
+        extras = ir.extras,
+    )
     _json_value(io, doc, 0)
     println(io)
     return nothing
@@ -104,7 +108,7 @@ function write_ir_json(path::AbstractString, ir::NetworkIR)
     return nothing
 end
 
-_from_json(x::JSON3.Object) = Dict{String,Any}(string(k) => _from_json(v) for (k, v) in x)
+_from_json(x::JSON3.Object) = Dict{String, Any}(string(k) => _from_json(v) for (k, v) in x)
 _from_json(x::JSON3.Array) = Any[_from_json(v) for v in x]
 _from_json(x) = x
 
@@ -119,7 +123,7 @@ function _json_require_object(x, what, file)
     return x
 end
 
-function _json_get(obj, key::Symbol, ::Type{T}, what, file; default=nothing) where {T}
+function _json_get(obj::AbstractDict, key::Symbol, ::Type{T}, what, file; default = nothing) where {T}
     if !haskey(obj, key)
         default === nothing && throw(ParseError("$(what) has no \"$(key)\""; file))
         return default
@@ -149,25 +153,33 @@ function _json_numbers(obj, key, what, file)
 end
 
 function _json_extras(x, what, file)
-    x === nothing && return Dict{Symbol,Any}()
-    _json_require_object(x, "\"extras\" of $(what)", file)
-    return Dict{Symbol,Any}(Symbol(k) => _from_json(v) for (k, v) in x)
+    x === nothing && return Dict{Symbol, Any}()
+    obj = _json_require_object(x, "\"extras\" of $(what)", file)
+    return Dict{Symbol, Any}(Symbol(k) => _from_json(v) for (k, v) in obj)
 end
 
 function _json_table(x, id, file, max_table_cells)
     x === nothing && return nothing
     what = "the table of $(id)"
-    _json_require_object(x, what, file)
-    raw = _json_numbers(x, :dims, what, file)
+    obj = _json_require_object(x, what, file)
+    raw = _json_numbers(obj, :dims, what, file)
     all(d -> isinteger(d) && 0 <= d < 2.0^62, raw) ||
-        throw(ParseError("\"dims\" of $(what) must be nonnegative integers, got $(raw)";
-                         file))
+        throw(
+        ParseError(
+            "\"dims\" of $(what) must be nonnegative integers, got $(raw)";
+            file
+        )
+    )
     dims = Int[Int(d) for d in raw]
     n = _table_length(dims, what, file; max_table_cells)
-    vals = _json_numbers(x, :values, what, file)
+    vals = _json_numbers(obj, :values, what, file)
     length(vals) == n ||
-        throw(ParseError("table of $(id) has $(length(vals)) values for dims $(dims)";
-                         file))
+        throw(
+        ParseError(
+            "table of $(id) has $(length(vals)) values for dims $(dims)";
+            file
+        )
+    )
     isempty(dims) && return fill(vals[1])
     return reshape(vals, dims...)
 end
@@ -227,25 +239,33 @@ levels deep, a document of the wrong shape, a variable with more than `max_state
 and a table with more than `max_table_cells` cells raise [`ParseError`](@ref). Any other
 exception, an interrupt included, propagates unchanged.
 """
-function read_ir_json(io::IO; file::AbstractString="<string>",
-                      max_states::Integer=DEFAULT_MAX_STATES,
-                      max_table_cells::Integer=DEFAULT_MAX_TABLE_CELLS)
+function read_ir_json(
+        io::IO; file::AbstractString = "<string>",
+        max_states::Integer = DEFAULT_MAX_STATES,
+        max_table_cells::Integer = DEFAULT_MAX_TABLE_CELLS
+    )
     _check_limits(max_states, max_table_cells)
     # The text is parsed as bytes: `JSON3.read` of a `String` shorter than 255 bytes that
     # names an existing file reads that file instead, so a document whose whole content is
     # a path would be read from somewhere else.
     bytes = codeunits(String(strip_bom(read(io, String))))
     _json_depth_ok(bytes) ||
-        throw(ParseError("the document nests more than $(_MAX_NESTING) levels deep";
-                         file))
-    doc = _json_parse(b -> JSON3.read(b; allow_inf=true), bytes, file)
-    _json_require_object(doc, "a bnir document", file)
+        throw(
+        ParseError(
+            "the document nests more than $(_MAX_NESTING) levels deep";
+            file
+        )
+    )
+    doc = _json_require_object(
+        _json_parse(b -> JSON3.read(b; allow_inf = true), bytes, file),
+        "a bnir document", file
+    )
     get(doc, :format, "") == "bnir" ||
         throw(ParseError("not a bnir document (missing \"format\": \"bnir\")"; file))
     vars = IRVariable[]
-    for (i, v) in
+    for (i, raw_v) in
         enumerate(_json_get(doc, :variables, AbstractVector, "the document", file))
-        _json_require_object(v, "variable $(i)", file)
+        v = _json_require_object(raw_v, "variable $(i)", file)
         id = _json_get(v, :id, AbstractString, "variable $(i)", file)
         what = "variable $(id)"
         kindname = _json_get(v, :kind, AbstractString, what, file)
@@ -258,40 +278,72 @@ function read_ir_json(io::IO; file::AbstractString="<string>",
             throw(ParseError("\"position\" of $(what) must be a pair of numbers"; file))
         states = _json_strings(v, :states, what, file)
         _check_states(length(states), what, file, max_states)
-        push!(vars,
-              IRVariable(String(id);
-                         title=_json_get(v, :title, AbstractString, what, file; default=""),
-                         kind, states,
-                         parents=Symbol.(_json_strings(v, :parents, what, file)),
-                         table=_json_table(get(v, :table, nothing), id, file,
-                                           max_table_cells),
-                         deterministic=_json_get(v, :deterministic, Bool, what, file;
-                                                 default=false),
-                         position=pos === nothing ? nothing :
-                                  (Float64(pos[1]), Float64(pos[2])),
-                         comment=_json_get(v, :comment, AbstractString, what, file;
-                                           default=""),
-                         extras=_json_extras(get(v, :extras, nothing), what, file)))
+        push!(
+            vars,
+            IRVariable(
+                String(id);
+                title = _json_get(v, :title, AbstractString, what, file; default = ""),
+                kind, states,
+                parents = Symbol.(_json_strings(v, :parents, what, file)),
+                table = _json_table(
+                    get(v, :table, nothing), id, file,
+                    max_table_cells
+                ),
+                deterministic = _json_get(
+                    v, :deterministic, Bool, what, file;
+                    default = false
+                ),
+                position = pos === nothing ? nothing :
+                    (Float64(pos[1]), Float64(pos[2])),
+                comment = _json_get(
+                    v, :comment, AbstractString, what, file;
+                    default = ""
+                ),
+                extras = _json_extras(get(v, :extras, nothing), what, file)
+            )
+        )
     end
     mau = MAUNode[]
-    for (i, m) in enumerate(_json_get(doc, :mau, AbstractVector, "the document", file;
-                                      default=Any[]))
-        _json_require_object(m, "MAU node $(i)", file)
+    for (i, raw_m) in enumerate(
+            _json_get(
+                doc, :mau, AbstractVector, "the document", file;
+                default = Any[]
+            )
+        )
+        m = _json_require_object(raw_m, "MAU node $(i)", file)
         mid = _json_get(m, :id, AbstractString, "MAU node $(i)", file)
-        push!(mau,
-              MAUNode(String(mid),
-                      Symbol.(_json_strings(m, :parents, "MAU node $(mid)", file)),
-                      _json_numbers(m, :weights, "MAU node $(mid)", file)))
+        push!(
+            mau,
+            MAUNode(
+                String(mid),
+                Symbol.(_json_strings(m, :parents, "MAU node $(mid)", file)),
+                _json_numbers(m, :weights, "MAU node $(mid)", file)
+            )
+        )
     end
-    return NetworkIR(String(_json_get(doc, :name, AbstractString, "the document", file;
-                                      default="")), vars;
-                     format=Symbol(_json_get(doc, :source_format, AbstractString,
-                                             "the document", file; default="bnir")),
-                     source=String(_json_get(doc, :source, AbstractString, "the document",
-                                             file; default="")), mau,
-                     extras=_json_extras(get(doc, :extras, nothing), "the document", file))
+    return NetworkIR(
+        String(
+            _json_get(
+                doc, :name, AbstractString, "the document", file;
+                default = ""
+            )
+        ), vars;
+        format = Symbol(
+            _json_get(
+                doc, :source_format, AbstractString,
+                "the document", file; default = "bnir"
+            )
+        ),
+        source = String(
+            _json_get(
+                doc, :source, AbstractString, "the document",
+                file; default = ""
+            )
+        ), mau,
+        extras = _json_extras(get(doc, :extras, nothing), "the document", file)
+    )
 end
 
 function read_ir_json(path::AbstractString; kwargs...)
-    return open(io -> read_ir_json(io; file=path, kwargs...), path)
+    return open(io -> read_ir_json(io; file = path, kwargs...), path)
 end

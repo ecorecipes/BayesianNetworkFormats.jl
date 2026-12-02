@@ -5,15 +5,15 @@
         @test ir.name == "unknown"
         @test isequivalent(ir, golden("bif_asia.bnir.json"))
         @test [v.id for v in ir.variables] ==
-              [:asia, :tub, :smoke, :lung, :bronc, :either, :xray, :dysp]
+            [:asia, :tub, :smoke, :lung, :bronc, :either, :xray, :dysp]
         e = variable(ir, :either)
         @test e.parents == [:lung, :tub]
         @test e.table[2, 2, :] == [0.0, 1.0]        # (no, no)
         @test e.table[1, 2, :] == [1.0, 0.0]        # (yes, no)
         d = variable(ir, :dysp)
         @test d.table[2, 1, :] == [0.7, 0.3]        # (no, yes): bronc = no, either = yes
-        @test marginal(ir, :dysp) ≈ [0.4360, 0.5640] atol = 1e-4
-        @test marginal(ir, :either) ≈ [0.0648, 0.9352] atol = 1e-4
+        @test marginal(ir, :dysp) ≈ [0.436, 0.564] atol = 1.0e-4
+        @test marginal(ir, :either) ≈ [0.0648, 0.9352] atol = 1.0e-4
     end
 
     @testset "table form (pgmpy style) and properties" begin
@@ -62,8 +62,10 @@
         @test occursin("(\"very low\") 0.9, 0.1;", out)
         @test isequivalent(parse_string(out, BIF()), ir)
         @test_throws ParseError parse_string(replace(src, "default 0.5, 0.5;" => ""), BIF())
-        @test_throws ParseError parse_string("variable A { type discrete [ 3 ] { a, b }; }",
-                                             BIF())
+        @test_throws ParseError parse_string(
+            "variable A { type discrete [ 3 ] { a, b }; }",
+            BIF()
+        )
         @test_throws ParseError parse_string("probability ( Z ) { table 1; }", BIF())
     end
 end
