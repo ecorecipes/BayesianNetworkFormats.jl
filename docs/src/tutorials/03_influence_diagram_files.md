@@ -397,59 +397,54 @@ networks*.
 ## References
 
 ```@raw html
-<div id="refs" class="references csl-bib-body hanging-indent">
+<div id="refs" class="references csl-bib-body hanging-indent" style="margin-top: 0.75em;">
 ```
 
 ```@raw html
-<div id="ref-GeNIeDocs" class="csl-entry">
+<div id="ref-GeNIeDocs" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-BayesFusion, LLC. 2025. *GeNIe Modeler and SMILE Engine Documentation*.
-<https://support.bayesfusion.com/docs/>.
-
-```@raw html
-</div>
-```
-
-```@raw html
-<div id="ref-HuginNET" class="csl-entry">
-```
-
-HUGIN EXPERT A/S. 2024. *HUGIN API Reference Manual: The NET Language*.
-<https://download.hugin.com/webdocs/manuals/api-manual.pdf>.
+BayesFusion, LLC. 2025. *GeNIe Modeler and SMILE Engine Documentation*. <https://support.bayesfusion.com/docs/>.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-NeticaFileFormats" class="csl-entry">
+<div id="ref-HuginNET" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Norsys Software Corp. 2024. *Netica File Formats*.
-<https://www.norsys.com/WebHelp/NETICA/X_File_Formats.htm>.
+HUGIN EXPERT A/S. 2024. *HUGIN API Reference Manual: The NET Language*. <https://download.hugin.com/webdocs/manuals/api-manual.pdf>.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-Raiffa1968" class="csl-entry">
+<div id="ref-NeticaFileFormats" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Raiffa, Howard. 1968. *Decision Analysis: Introductory Lectures on
-Choices Under Uncertainty*. Addison-Wesley.
+Norsys Software Corp. 2024. *Netica File Formats*. <https://www.norsys.com/WebHelp/NETICA/X_File_Formats.htm>.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-Shachter1986" class="csl-entry">
+<div id="ref-Raiffa1968" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Shachter, Ross D. 1986. “Evaluating Influence Diagrams.” *Operations
-Research* 34 (6): 871–82. <https://doi.org/10.1287/opre.34.6.871>.
+Raiffa, Howard. 1968. *Decision Analysis: Introductory Lectures on Choices Under Uncertainty*. Addison-Wesley.
+
+```@raw html
+</div>
+```
+
+```@raw html
+<div id="ref-Shachter1986" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
+```
+
+Shachter, Ross D. 1986. “Evaluating Influence Diagrams.” *Operations Research* 34 (6): 871–82. <https://doi.org/10.1287/opre.34.6.871>.
 
 ```@raw html
 </div>

@@ -386,122 +386,104 @@ their parents.
 ## References
 
 ```@raw html
-<div id="refs" class="references csl-bib-body hanging-indent">
+<div id="refs" class="references csl-bib-body hanging-indent" style="margin-top: 0.75em;">
 ```
 
 ```@raw html
-<div id="ref-GeNIeDocs" class="csl-entry">
+<div id="ref-GeNIeDocs" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-BayesFusion, LLC. 2025. *GeNIe Modeler and SMILE Engine Documentation*.
-<https://support.bayesfusion.com/docs/>.
-
-```@raw html
-</div>
-```
-
-```@raw html
-<div id="ref-BNMA" class="csl-entry">
-```
-
-BNMA. 2026. *The Bayesian Network Model Archive*.
-<https://bnma.co/bnrepo/>.
+BayesFusion, LLC. 2025. *GeNIe Modeler and SMILE Engine Documentation*. <https://support.bayesfusion.com/docs/>.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-Cozman1998" class="csl-entry">
+<div id="ref-BNMA" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Cozman, Fabio Gagliardi. 1998. *The Interchange Format for Bayesian
-Networks, Version 0.15*. Carnegie Mellon University.
-<http://www.cs.cmu.edu/~fgcozman/Research/InterchangeFormat/>.
+BNMA. 2026. *The Bayesian Network Model Archive*. <https://bnma.co/bnrepo/>.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-HuginNET" class="csl-entry">
+<div id="ref-Cozman1998" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-HUGIN EXPERT A/S. 2024. *HUGIN API Reference Manual: The NET Language*.
-<https://download.hugin.com/webdocs/manuals/api-manual.pdf>.
+Cozman, Fabio Gagliardi. 1998. *The Interchange Format for Bayesian Networks, Version 0.15*. Carnegie Mellon University. <http://www.cs.cmu.edu/~fgcozman/Research/InterchangeFormat/>.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-Kadie2001" class="csl-entry">
+<div id="ref-HuginNET" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Kadie, Carl M., David Hovel, and Eric Horvitz. 2001. *MSBNx: A
-Component-Centric Toolkit for Modeling and Inference with Bayesian
-Networks*. MSR-TR-2001-67. Microsoft Research.
+HUGIN EXPERT A/S. 2024. *HUGIN API Reference Manual: The NET Language*. <https://download.hugin.com/webdocs/manuals/api-manual.pdf>.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-Kotalik2026" class="csl-entry">
+<div id="ref-Kadie2001" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Kotalik, Christopher J., Freya E. Rowland, Bruce G.
-Marcot, et al. 2026. “Causal Networks to Inform Decisions for
-Ecological Restoration.” *Environmental Management* 76 (7).
-<https://doi.org/10.59381/ofwegrfqyo>.
+Kadie, Carl M., David Hovel, and Eric Horvitz. 2001. *MSBNx: A Component-Centric Toolkit for Modeling and Inference with Bayesian Networks*. MSR-TR-2001-67. Microsoft Research.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-LauritzenSpiegelhalter1988" class="csl-entry">
+<div id="ref-Kotalik2026" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Lauritzen, Steffen L., and David J. Spiegelhalter. 1988. “Local
-Computations with Probabilities on Graphical Structures and Their
-Application to Expert Systems.” *Journal of the Royal Statistical
-Society, Series B* 50 (2): 157–224.
-<https://doi.org/10.1111/j.2517-6161.1988.tb01721.x>.
+Kotalik, Christopher J., Freya E. Rowland, Bruce G. Marcot, et al. 2026. “Causal Networks to Inform Decisions for Ecological Restoration.” *Environmental Management* 76 (7). <https://doi.org/10.59381/ofwegrfqyo>.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-NeticaFileFormats" class="csl-entry">
+<div id="ref-LauritzenSpiegelhalter1988" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Norsys Software Corp. 2024. *Netica File Formats*.
-<https://www.norsys.com/WebHelp/NETICA/X_File_Formats.htm>.
+Lauritzen, Steffen L., and David J. Spiegelhalter. 1988. “Local Computations with Probabilities on Graphical Structures and Their Application to Expert Systems.” *Journal of the Royal Statistical Society, Series B* 50 (2): 157–224. <https://doi.org/10.1111/j.2517-6161.1988.tb01721.x>.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-Scutari2010" class="csl-entry">
+<div id="ref-NeticaFileFormats" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Scutari, Marco. 2010. “Learning Bayesian Networks with the
-bnlearn R Package.” *Journal of Statistical
-Software* 35 (3): 1–22. <https://doi.org/10.18637/jss.v035.i03>.
+Norsys Software Corp. 2024. *Netica File Formats*. <https://www.norsys.com/WebHelp/NETICA/X_File_Formats.htm>.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-UAIFormat" class="csl-entry">
+<div id="ref-Scutari2010" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-UAI Inference Competition. 2022. *Model File Format*.
-<https://uaicompetition.github.io/uci-2022/file-formats/model-format/>.
+Scutari, Marco. 2010. “Learning Bayesian Networks with the bnlearn R Package.” *Journal of Statistical Software* 35 (3): 1–22. <https://doi.org/10.18637/jss.v035.i03>.
+
+```@raw html
+</div>
+```
+
+```@raw html
+<div id="ref-UAIFormat" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
+```
+
+UAI Inference Competition. 2022. *Model File Format*. <https://uaicompetition.github.io/uci-2022/file-formats/model-format/>.
 
 ```@raw html
 </div>
