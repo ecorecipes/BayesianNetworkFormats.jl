@@ -428,8 +428,8 @@ Networks*. MSR-TR-2001-67. Microsoft Research.
 
 <span class="nocase">Kotalik, Christopher J., Freya E. Rowland, Bruce G.
 Marcot, et al.</span> 2026. “Causal Networks to Inform Decisions for
-Ecological Restoration.” *Environmental Management* 76 (7).
-<https://doi.org/10.59381/ofwegrfqyo>.
+Ecological Restoration.” *Environmental Management* 76: 7.
+<https://doi.org/10.1007/s00267-025-02323-x>.
 
 </div>
 

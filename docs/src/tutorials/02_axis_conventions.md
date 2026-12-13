@@ -443,7 +443,7 @@ Kadie, Carl M., David Hovel, and Eric Horvitz. 2001. *MSBNx: A Component-Centric
 <div id="ref-Kotalik2026" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Kotalik, Christopher J., Freya E. Rowland, Bruce G. Marcot, et al. 2026. “Causal Networks to Inform Decisions for Ecological Restoration.” *Environmental Management* 76 (7). <https://doi.org/10.59381/ofwegrfqyo>.
+Kotalik, Christopher J., Freya E. Rowland, Bruce G. Marcot, et al. 2026. “Causal Networks to Inform Decisions for Ecological Restoration.” *Environmental Management* 76: 7. <https://doi.org/10.1007/s00267-025-02323-x>.
 
 ```@raw html
 </div>
